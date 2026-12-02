@@ -1,0 +1,118 @@
+# Clockwork CRM
+
+Личная CRM для учёта рабочего времени фрилансера: проекты-клиенты, этапы, задачи и подзадачи, таймер,
+база знаний по задаче и выгрузка xlsx-отчёта о выполненных работах для оплаты.
+
+Интерфейс — на украинском, русском и английском. Отчёт выгружается на любом из трёх языков, независимо от языка интерфейса.
+
+## Возможности
+
+- **Иерархия работ**: проект (клиент) → этап → задача → подзадача. Прогресс считается по выполненным подзадачам и
+  поднимается до этапа и проекта.
+- **Таймер на подзадачах**: один активный таймер на пользователя, переключение одной кнопкой с отменой,
+  комментарий к записи, ручное добавление времени. Быстрый переход и запуск — `⌘K`.
+- **Артефакты задачи**: markdown-документы и заметки, связанные в граф (React Flow). Редактор с автосохранением,
+  предпросмотр, импорт и скачивание `.md`.
+- **Отчёт «Звіт про виконані роботи»** в xlsx: строки по дням (по задачам или подзадачам), итоги формулами,
+  сумма в USD и UAH по курсу НБУ на дату отчёта (подтягивается автоматически, можно поправить вручную).
+  Каждый отчёт сохраняется в историю как снимок и скачивается повторно без изменений, даже если задачи потом правили.
+- **Учёт и суммы**: журнал времени с фильтрами, ставка из профиля или своя для проекта.
+- **Безопасность**: самостоятельной регистрации нет — аккаунты создаёт администратор из CLI.
+  Сессия в httpOnly-cookie, блокировка входа на 15 минут после 15 неудачных попыток.
+
+## Стек
+
+| Часть    | Технологии                                                              |
+| -------- | ----------------------------------------------------------------------- |
+| Frontend | React 19, Vite, Tailwind CSS 4, HeroUI v3, TanStack Query, React Flow, CodeMirror |
+| Backend  | Node.js 24, TypeScript, Express 5, PostgreSQL (`pg`, чистый SQL), zod, ExcelJS |
+| Деплой   | Docker Compose: Caddy (статика + HTTPS + прокси `/api`), backend, PostgreSQL 18 |
+
+## Быстрый старт (production)
+
+Нужны Docker и Docker Compose.
+
+```bash
+git clone https://github.com/<you>/clockwork-crm.git
+cd clockwork-crm
+cp .env.example .env        # задайте POSTGRES_PASSWORD и JWT_SECRET (openssl rand -base64 48)
+docker compose up -d --build
+```
+
+Приложение откроется на `http://localhost` (порт задаётся `HTTP_PORT`). Миграции БД применяются автоматически при старте.
+
+Создайте первого пользователя:
+
+```bash
+docker compose exec backend node dist/cli/user.js create <login> --name "Имя Фамилия"
+# без --password пароль сгенерируется и будет выведен один раз
+```
+
+### HTTPS на своём домене
+
+Укажите домен в `.env` — Caddy сам получит сертификат Let's Encrypt:
+
+```env
+SITE_ADDRESS=crm.example.com
+COOKIE_SECURE=true
+```
+
+### Управление пользователями
+
+```bash
+docker compose exec backend node dist/cli/user.js list
+docker compose exec backend node dist/cli/user.js passwd <login> [--password ...]
+docker compose exec backend node dist/cli/user.js delete <login> --yes   # удаляет все данные пользователя
+```
+
+## Переменные окружения
+
+| Переменная          | По умолчанию   | Описание                                               |
+| ------------------- | -------------- | ------------------------------------------------------ |
+| `POSTGRES_PASSWORD` | —              | Пароль БД (обязательно)                                |
+| `JWT_SECRET`        | —              | Секрет подписи сессий, не короче 32 символов (обязательно) |
+| `APP_TIMEZONE`      | `Europe/Kyiv`  | Часовой пояс, по которому записи группируются по дням в отчёте |
+| `SITE_ADDRESS`      | `:80`          | Домен для автоматического HTTPS или `:80` для HTTP     |
+| `COOKIE_SECURE`     | `false`        | `true`, если сайт работает по HTTPS                    |
+| `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Порты на хосте                                   |
+
+## Разработка
+
+```bash
+docker compose -f docker-compose.dev.yml up -d     # PostgreSQL на :5433
+
+cd backend
+cp .env.example .env
+npm install
+npm run user:dev -- create demo --name "Demo" --password demo12345
+npm run dev                                        # API на :3000
+
+cd ../frontend
+npm install
+npm run dev                                        # SPA на :5173, /api проксируется на :3000
+```
+
+Проверки перед коммитом:
+
+```bash
+cd backend && npm run typecheck
+cd frontend && npx tsc -b --noEmit && npm run build
+```
+
+## Структура
+
+```
+backend/            API: src/modules/<модуль>/{Repository → Service → Controller}, миграции в src/migrations
+frontend/           SPA: src/api (клиент и хуки), src/features (страницы), src/components, src/i18n
+caddy/              Caddyfile и Dockerfile, который собирает SPA
+design/             Макеты (clockwork.pen, Pencil) и описание поведения интерфейса (INTERACTIONS.md)
+docker-compose.yml  Production: caddy + backend + db
+```
+
+Подробные соглашения по архитектуре — в [CLAUDE.md](CLAUDE.md).
+
+### Переводы
+
+Ключи интерфейса — исходные русские строки: текст оборачивается в `t('…')`, перевод добавляется в
+`frontend/src/i18n/en.ts` и `uk.ts` (сборка не пройдёт, если ключа нет). Сообщения сервера — в
+`backend/src/core/i18n/messages.ts`, подписи xlsx-отчёта — в `backend/src/modules/exports/ReportLabels.ts`.

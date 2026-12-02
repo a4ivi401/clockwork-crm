@@ -1,0 +1,15 @@
+# Local development: only Postgres in Docker; run backend/frontend with npm run dev.
+name: clockwork-crm-dev
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: clockwork
+      POSTGRES_PASSWORD: clockwork
+      POSTGRES_DB: clockwork
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql
+volumes:
+  pgdata_dev:
