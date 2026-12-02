@@ -57,6 +57,76 @@ SITE_ADDRESS=crm.example.com
 COOKIE_SECURE=true
 ```
 
+### За Cloudflare (Origin-сертификат)
+
+Если домен проксируется через Cloudflare (оранжевое облако), используйте сертификат Cloudflare Origin CA:
+
+1. Cloudflare → SSL/TLS → Origin Server → **Create Certificate** (RSA, срок до 15 лет).
+2. Сохраните сертификат в `certs/origin.pem`, ключ — в `certs/origin.key` (папка не попадает в git).
+3. SSL/TLS → Overview: режим **Full (strict)**.
+4. В `.env`:
+
+   ```env
+   SITE_ADDRESS=crm.example.com
+   TLS_MODE=cloudflare
+   COOKIE_SECURE=true
+   ```
+
+5. `docker compose up -d`.
+
+Caddy не обращается к Let's Encrypt и берёт IP посетителя из `CF-Connecting-IP`, причём только для запросов
+с адресов Cloudflare (список в `caddy/Caddyfile`). Поэтому блокировка входа по IP работает и за прокси, а
+подделать заголовок в обход Cloudflare нельзя.
+
+### Рядом с другим проектом (уже есть Caddy на 80/443)
+
+Порты 80/443 остаются у существующего Caddy, а Clockwork работает за ним без открытых портов,
+через общую Docker-сеть `edge`.
+
+1. Создайте сеть: `docker network create edge`.
+2. Подключите к ней Caddy другого проекта в его `docker-compose.yml`:
+
+   ```yaml
+   services:
+     caddy:
+       networks: [default, edge]
+   networks:
+     edge:
+       external: true
+   ```
+
+3. Добавьте сайт в его Caddyfile:
+
+   ```caddyfile
+   crm.example.com {
+   	# tls /certs/origin.pem /certs/origin.key   # если сертификат Cloudflare Origin
+   	reverse_proxy clockwork:80 {
+   		header_up X-Forwarded-For {client_ip}
+   	}
+   }
+   ```
+
+   Если этот Caddy стоит за Cloudflare, добавьте в его глобальный блок (или объедините с существующим
+   `servers`) доверие к Cloudflare, иначе `{client_ip}` будет адресом Cloudflare:
+
+   ```caddyfile
+   {
+   	servers {
+   		trusted_proxies static <диапазоны из caddy/client-ip/direct.caddy>
+   		client_ip_headers CF-Connecting-IP
+   	}
+   }
+   ```
+
+4. В `.env` Clockwork:
+
+   ```env
+   COMPOSE_FILE=docker-compose.yml:docker-compose.edge.yml
+   COOKIE_SECURE=true
+   ```
+
+5. `docker compose up -d --build` в Clockwork, затем перезапустите Caddy другого проекта.
+
 ### Управление пользователями
 
 ```bash

@@ -10,6 +10,9 @@ UI languages: Russian (source), Ukrainian, English. Report language is chosen pe
 - `frontend/` — React 19 + Vite 8 + Tailwind v4 + HeroUI v3 SPA (design source: `design/clockwork.pen`).
 - `caddy/` — Caddyfile + Dockerfile that builds the SPA and serves it, proxying `/api/*` to the backend.
 - `docker-compose.yml` — caddy + backend + db (prod). `docker-compose.dev.yml` — only Postgres on :5433 for local dev.
+- Caddy modes (env): `TLS_MODE=auto|cloudflare` (Origin cert from `./certs`), `PROXY_MODE=direct|edge` (where the real
+  client IP comes from — matters for the per-IP login lockout). `docker-compose.edge.yml` runs behind another proxy
+  on the shared `edge` network, no published ports.
 
 ## Commands
 

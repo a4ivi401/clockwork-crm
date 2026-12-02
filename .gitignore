@@ -6,3 +6,5 @@ uploads/
 .DS_Store
 .claude/settings.local.json
 .claude/
+certs/*
+!certs/README.txt

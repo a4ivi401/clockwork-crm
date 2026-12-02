@@ -1,0 +1,19 @@
+# Run behind another reverse proxy on the same server (e.g. an existing Caddy that owns ports 80/443).
+#   docker network create edge            # once; attach the front proxy to it as well
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.edge.yml in .env, then: docker compose up -d --build
+# The front proxy reaches us as http://clockwork:80 and must send `X-Forwarded-For {client_ip}`.
+services:
+  caddy:
+    ports: !reset []
+    environment:
+      SITE_ADDRESS: ":80"
+      PROXY_MODE: edge
+    networks:
+      default:
+      edge:
+        aliases: [clockwork]
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-edge}

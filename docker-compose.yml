@@ -11,7 +11,10 @@ services:
       - "${HTTPS_PORT:-443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      TLS_MODE: ${TLS_MODE:-auto}
+      PROXY_MODE: ${PROXY_MODE:-direct}
     volumes:
+      - ./certs:/certs:ro # Cloudflare Origin certificate (TLS_MODE=cloudflare)
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

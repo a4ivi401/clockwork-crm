@@ -1,0 +1,5 @@
+# PROXY_MODE=edge: behind another reverse proxy on the same server (docker-compose.edge.yml).
+# Ports are not published, so only containers on the private Docker network can reach us; trust them
+# and take the visitor's IP from X-Forwarded-For, which the edge proxy must set to {client_ip}.
+trusted_proxies static private_ranges
+client_ip_headers X-Forwarded-For

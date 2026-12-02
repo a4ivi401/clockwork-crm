@@ -9,4 +9,5 @@ RUN npm run build
 
 FROM caddy:2-alpine
 COPY caddy/Caddyfile /etc/caddy/Caddyfile
+COPY caddy/client-ip /etc/caddy/client-ip
 COPY --from=web /web/dist /srv

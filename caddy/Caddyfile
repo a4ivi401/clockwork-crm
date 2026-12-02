@@ -1,9 +1,25 @@
 {
-	# Set SITE_ADDRESS to your domain (e.g. crm.example.com) for automatic HTTPS.
-	# The default ":80" serves plain HTTP for local use.
+	# SITE_ADDRESS: your domain (e.g. crm.example.com) for HTTPS, or ":80" for plain HTTP locally.
+	# TLS_MODE: "auto" — Let's Encrypt (default); "cloudflare" — Cloudflare Origin CA certificate
+	# from ./certs (origin.pem + origin.key), for a domain proxied by Cloudflare in "Full (strict)" mode.
+	# Behind another Caddy/nginx on the same server use docker-compose.edge.yml (SITE_ADDRESS=:80, PROXY_MODE=edge).
+	servers {
+		# Where the visitor's real IP comes from (needed for the per-IP login lockout):
+		# PROXY_MODE=direct — Cloudflare's CF-Connecting-IP; edge — X-Forwarded-For from the proxy in front.
+		import /etc/caddy/client-ip/{$PROXY_MODE:direct}.caddy
+	}
+}
+
+(tls-auto) {
+	# Caddy's automatic HTTPS (Let's Encrypt) — nothing to configure.
+}
+
+(tls-cloudflare) {
+	tls /certs/origin.pem /certs/origin.key
 }
 
 {$SITE_ADDRESS::80} {
+	import tls-{$TLS_MODE:auto}
 	encode zstd gzip
 
 	header {
@@ -14,7 +30,10 @@
 	}
 
 	handle /api/* {
-		reverse_proxy backend:3000
+		reverse_proxy backend:3000 {
+			# The backend trusts one proxy hop: hand it exactly the resolved visitor IP.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {
