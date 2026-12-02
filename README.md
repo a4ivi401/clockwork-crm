@@ -33,7 +33,7 @@
 Нужны Docker и Docker Compose.
 
 ```bash
-git clone https://github.com/<you>/clockwork-crm.git
+git clone https://github.com/a4ivi401/clockwork-crm.git
 cd clockwork-crm
 cp .env.example .env        # задайте POSTGRES_PASSWORD и JWT_SECRET (openssl rand -base64 48)
 docker compose up -d --build
