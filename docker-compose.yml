@@ -29,6 +29,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Kyiv}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
     volumes:
       - uploads:/data/uploads
     depends_on:

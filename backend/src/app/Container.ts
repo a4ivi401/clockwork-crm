@@ -7,6 +7,7 @@ import { AuthService } from '../modules/auth/AuthService.js';
 import { LoginThrottle } from '../modules/auth/LoginThrottle.js';
 import { PasswordHasher } from '../modules/auth/PasswordHasher.js';
 import { TokenService } from '../modules/auth/TokenService.js';
+import { ArtifactFileStore } from '../modules/artifacts/ArtifactFileStore.js';
 import { ArtifactController } from '../modules/artifacts/ArtifactController.js';
 import { ArtifactRepository } from '../modules/artifacts/ArtifactRepository.js';
 import { ArtifactService } from '../modules/artifacts/ArtifactService.js';
@@ -37,6 +38,7 @@ export class Container {
   readonly users: UserRepository;
   readonly hasher: PasswordHasher;
   readonly authMiddleware: AuthMiddleware;
+  readonly artifacts: ArtifactService;
   readonly publicControllers: Record<string, AuthController>;
   readonly protectedControllers: Array<{ path: string; controller: { build(): import('express').Router } }>;
 
@@ -63,7 +65,9 @@ export class Container {
     const projectService = new ProjectService(projects, stages, tasks, guard);
     const workItems = new WorkItemService(stages, tasks, projects, guard);
     const timer = new TimerService(this.db, timeEntries, guard);
-    const artifactService = new ArtifactService(artifacts, guard);
+    const artifactFiles = new ArtifactFileStore(config.uploadDir, config.maxUploadBytes);
+    const artifactService = new ArtifactService(artifacts, guard, artifactFiles);
+    this.artifacts = artifactService;
     const exportService = new ExportService(
       exports,
       projects,
@@ -83,7 +87,7 @@ export class Container {
       { path: '/projects', controller: new ProjectController(projectService) },
       { path: '/', controller: new WorkItemController(workItems) },
       { path: '/', controller: new TimeController(timer) },
-      { path: '/', controller: new ArtifactController(artifactService) },
+      { path: '/', controller: new ArtifactController(artifactService, artifactFiles) },
       { path: '/', controller: new ExportController(exportService) },
       { path: '/search', controller: new SearchController(new SearchRepository(this.db)) },
     ];

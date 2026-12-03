@@ -30,6 +30,7 @@ export const MESSAGES = {
   'notFound.task': { ru: 'Задача не найдена', uk: 'Задачу не знайдено', en: 'Task not found' },
   'notFound.subtask': { ru: 'Подзадача не найдена', uk: 'Підзадачу не знайдено', en: 'Subtask not found' },
   'notFound.artifact': { ru: 'Артефакт не найден', uk: 'Артефакт не знайдено', en: 'Artifact not found' },
+  'notFound.artifactFile': { ru: 'Файл артефакта не найден', uk: 'Файл артефакту не знайдено', en: 'Artifact file not found' },
   'notFound.artifactLink': { ru: 'Связь не найдена', uk: 'Зв’язок не знайдено', en: 'Link not found' },
   'notFound.timeEntry': { ru: 'Запись времени не найдена', uk: 'Запис часу не знайдено', en: 'Time entry not found' },
   'notFound.export': { ru: 'Отчёт не найден', uk: 'Звіт не знайдено', en: 'Report not found' },

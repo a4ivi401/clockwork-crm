@@ -245,6 +245,8 @@ export function useGraph(taskId: string | undefined) {
 
 export type ArtifactInput = { title: string; kind: ArtifactKind; content: string; posX: number; posY: number };
 
+export type ArtifactUpload = { file: File; title?: string; kind?: ArtifactKind; posX?: number; posY?: number; onProgress?: (f: number) => void };
+
 export function useArtifactActions(taskId: string) {
   const qc = useQueryClient();
   const key = keys.graph(taskId);
@@ -254,6 +256,23 @@ export function useArtifactActions(taskId: string) {
     create: useMutation({
       mutationFn: (v: Partial<ArtifactInput> & { title: string }) => api.post<Artifact>(`/tasks/${taskId}/artifacts`, v),
       onSuccess: (a) => patchCache((g) => ({ ...g, artifacts: [...g.artifacts, a] })),
+    }),
+    upload: useMutation({
+      mutationFn: ({ file, onProgress, ...fields }: ArtifactUpload) => {
+        const form = new FormData();
+        for (const [k, v] of Object.entries(fields)) if (v !== undefined) form.append(k, String(v));
+        form.append('file', file); // after the fields, so the server sees them before the bytes
+        return api.uploadFile<Artifact>(`/tasks/${taskId}/artifacts/file`, form, onProgress);
+      },
+      onSuccess: (a) => patchCache((g) => ({ ...g, artifacts: [...g.artifacts, a] })),
+    }),
+    replaceFile: useMutation({
+      mutationFn: ({ id, file, onProgress }: { id: string; file: File; onProgress?: (f: number) => void }) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.uploadFile<Artifact>(`/artifacts/${id}/file`, form, onProgress, 'PUT');
+      },
+      onSuccess: (a) => patchCache((g) => ({ ...g, artifacts: g.artifacts.map((x) => (x.id === a.id ? a : x)) })),
     }),
     update: useMutation({
       mutationFn: ({ id, ...v }: { id: string } & Partial<ArtifactInput>) => api.patch<Artifact>(`/artifacts/${id}`, v),
@@ -326,3 +345,5 @@ export function useExportActions() {
 
 export const exportDownloadUrl = (id: string) => `/api/exports/${id}/download`;
 export const artifactDownloadUrl = (id: string) => `/api/artifacts/${id}/download`;
+/** Inline (previewable types) or, with `download`, always as an attachment. */
+export const artifactFileUrl = (id: string, download = false) => `/api/artifacts/${id}/file${download ? '?download' : ''}`;

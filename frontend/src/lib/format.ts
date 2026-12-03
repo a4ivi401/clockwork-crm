@@ -99,3 +99,15 @@ export function dayBounds(fromIso: string, toIso: string = fromIso): { from: str
   const [ty, tm, td] = toIso.split('-').map(Number) as [number, number, number];
   return { from: new Date(fy, fm - 1, fd).toISOString(), to: new Date(ty, tm - 1, td + 1).toISOString() };
 }
+
+/** 1536 → "1,5 КБ" */
+export function fileSize(bytes: number): string {
+  const units = [t('Б'), t('КБ'), t('МБ'), t('ГБ')];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${num(0, i === 0 || v >= 10 ? 0 : 1).format(v)} ${units[i]}`;
+}

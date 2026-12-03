@@ -92,12 +92,20 @@ export interface TimeEntry {
 
 export type ArtifactKind = 'doc' | 'note' | 'link' | 'other';
 
+export interface ArtifactFile {
+  name: string;
+  mime: string;
+  size: number;
+}
+
 export interface Artifact {
   id: string;
   taskId: string;
   title: string;
   kind: ArtifactKind;
+  /** Markdown text; for file artifacts — notes about the file. */
   content: string;
+  file: ArtifactFile | null;
   posX: number;
   posY: number;
   createdAt: string;

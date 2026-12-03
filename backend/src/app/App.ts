@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import path from 'node:path';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { createErrorHandler } from '../core/http/errorHandler.js';
@@ -43,7 +44,8 @@ export class App {
     }
 
     api.use(this.container.authMiddleware.handler);
-    api.use('/uploads', express.static(config.uploadDir, { fallthrough: false, maxAge: '7d' }));
+    // Only avatars are public to signed-in users; artifact files go through ArtifactController's ownership check.
+    api.use('/uploads/avatars', express.static(path.join(config.uploadDir, 'avatars'), { fallthrough: false, maxAge: '7d' }));
     for (const { path, controller } of this.container.protectedControllers) {
       api.use(path, controller.build());
     }

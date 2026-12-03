@@ -21,7 +21,7 @@ import { NotFound } from '../layout/NotFound';
 import { ElapsedClock, useTimerContext } from '../timer/TimerProvider';
 import { ArtifactEditor } from './ArtifactEditor';
 import { ArtifactGraph } from './ArtifactGraph';
-import { titleFromMarkdown } from './artifactKinds';
+import { isTextImport, titleFromFileName, titleFromMarkdown } from './artifactKinds';
 import { NewArtifactModal, type NewArtifactValues } from './NewArtifactModal';
 import { t } from '../../i18n';
 
@@ -60,13 +60,20 @@ export default function TaskPage() {
 
   const stage = project?.stages.find((s) => s.id === task.stageId);
 
-  const create = async (v: NewArtifactValues) => {
-    // Place new nodes to the right of the rightmost one.
+  // Place new nodes to the right of the rightmost one.
+  const nextPosition = (offset = 0) => {
     const xs = visible?.artifacts ?? [];
     const maxX = xs.length ? Math.max(...xs.map((a) => a.posX)) : -260;
     const y = xs.length ? xs[xs.length - 1]!.posY : 0;
+    return { posX: maxX + 280 * (offset + 1), posY: y };
+  };
+
+  const create = async (v: NewArtifactValues, onProgress: (f: number) => void) => {
+    const pos = nextPosition();
     try {
-      const a = await actions.create.mutateAsync({ title: v.title, kind: v.kind, content: v.content, posX: maxX + 280, posY: y });
+      const a = v.file
+        ? await actions.upload.mutateAsync({ file: v.file, title: v.title, kind: v.kind, ...pos, onProgress })
+        : await actions.create.mutateAsync({ title: v.title, kind: v.kind, content: v.content, ...pos });
       await Promise.all(v.linkTo.map((target) => actions.link.mutateAsync({ sourceId: target, targetId: a.id })));
       setActive(a.id);
     } catch (e) {
@@ -85,10 +92,27 @@ export default function TaskPage() {
     });
   };
 
-  const importFile = async (file: File) => {
-    const text = await file.text();
-    setInitial({ kind: 'doc', content: text, title: titleFromMarkdown(text, file.name) });
-    setNewOpen(true);
+  /** One file → the "new artifact" modal, pre-filled. Several → uploaded right away, side by side. */
+  const importFiles = async (files: File[]) => {
+    if (files.length === 1) {
+      const file = files[0]!;
+      if (isTextImport(file.name) && file.size <= 1_000_000) {
+        const text = await file.text();
+        setInitial({ kind: 'doc', content: text, title: titleFromMarkdown(text, file.name) });
+      } else {
+        setInitial({ kind: 'doc', file, title: titleFromFileName(file.name) });
+      }
+      setNewOpen(true);
+      return;
+    }
+    const base = nextPosition();
+    for (const [i, file] of files.entries()) {
+      try {
+        await actions.upload.mutateAsync({ file, kind: 'doc', posX: base.posX + 280 * i, posY: base.posY });
+      } catch (e) {
+        toastError(e, t('Не удалось загрузить «{name}»', { name: file.name }));
+      }
+    }
   };
 
   return (
@@ -99,10 +123,10 @@ export default function TaskPage() {
         className="relative h-[65dvh] min-h-[380px] min-w-0 shrink-0 bg-canvas md:flex-1 md:shrink max-md:border-b max-md:border-line md:h-auto"
         onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
         onDrop={(e) => {
-          const f = e.dataTransfer.files[0];
-          if (f && /\.(md|markdown|txt)$/i.test(f.name)) {
+          const files = [...e.dataTransfer.files];
+          if (files.length) {
             e.preventDefault();
-            void importFile(f);
+            void importFiles(files);
           }
         }}
       >
@@ -111,13 +135,22 @@ export default function TaskPage() {
             className="px-4 pt-12 md:pt-[18vh]"
             icon={<Network size={20} />}
             title={t('Артефактов пока нет')}
-            description={t('Сюда складываются документы и заметки по задаче: бриф, решения, ссылки. Их можно связывать между собой — получится карта знаний задачи.')}
+            description={t('Сюда складываются документы и заметки по задаче: бриф, решения, ссылки, PDF и презентации. Их можно связывать между собой — получится карта знаний задачи.')}
             actions={
               <>
                 <Button onPress={() => { setInitial(null); setNewOpen(true); }}><FilePlus size={14} /> {t('Создать артефакт')}</Button>
                 <label className="flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius)] border border-line bg-card px-4 text-sm font-medium hover:bg-wash">
-                  <Upload size={14} /> {t('Импортировать .md')}
-                  <input type="file" accept=".md,.markdown,.txt" hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} />
+                  <Upload size={14} /> {t('Загрузить файл')}
+                  <input
+                    type="file"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      const files = [...(e.target.files ?? [])];
+                      e.target.value = '';
+                      if (files.length) void importFiles(files);
+                    }}
+                  />
                 </label>
               </>
             }

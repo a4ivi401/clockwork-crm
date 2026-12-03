@@ -7,6 +7,7 @@ const EnvSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 chars'),
   JWT_TTL_HOURS: z.coerce.number().int().positive().default(24 * 7),
   UPLOAD_DIR: z.string().default('./uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().int().positive().max(2048).default(50),
   APP_TIMEZONE: z.string().default('Europe/Kyiv'),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
@@ -22,6 +23,8 @@ export class Config {
   readonly jwtSecret: string;
   readonly jwtTtlHours: number;
   readonly uploadDir: string;
+  /** Size limit for artifact files. */
+  readonly maxUploadBytes: number;
   readonly timezone: string;
   readonly cookieSecure: boolean;
 
@@ -32,6 +35,7 @@ export class Config {
     this.jwtSecret = env.JWT_SECRET;
     this.jwtTtlHours = env.JWT_TTL_HOURS;
     this.uploadDir = env.UPLOAD_DIR;
+    this.maxUploadBytes = env.MAX_UPLOAD_MB * 1024 * 1024;
     this.timezone = env.APP_TIMEZONE;
     this.cookieSecure = env.COOKIE_SECURE;
     Object.freeze(this);

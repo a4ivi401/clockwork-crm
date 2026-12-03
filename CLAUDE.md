@@ -59,6 +59,14 @@ Rules that are easy to break:
   create schema has defaults — it silently resets untouched columns. Keep a defaults-free `*Fields` object, `extend` it
   with defaults for create, and use `Fields.partial()` for patch (see `ProjectController`, `ArtifactController`).
 - `PATCH /time-entries/:id {endedAt: null}` resumes a stopped entry (used by the timer-switch undo); 409 if another runs.
+- Artifact files: an artifact may carry one uploaded file (`file_*` columns; `content` then holds notes).
+  `ArtifactFileStore` writes to `UPLOAD_DIR/artifacts/<uuid><ext>` (limit `MAX_UPLOAD_MB`). They are served only by
+  `GET /artifacts/:id/file` after the ownership check — `/api/uploads` statically serves `avatars/` only, keep it so.
+  Inline only for the whitelist in `ArtifactFileStore` (pdf, raster images, mp4/webm, audio, text/plain; mirrored by
+  `previewKind` in the SPA); everything else goes out as `application/octet-stream` attachment, so uploaded HTML/SVG
+  never runs on our origin. Deleting an artifact deletes its file; files orphaned by task/project cascades are swept on
+  start and every 6 h (only files older than 1 h). The SPA previews PDFs via a `blob:` URL because Caddy sends
+  `X-Frame-Options: DENY`.
 - `GET /api/search?q=` powers ⌘K (subtasks — recent first when q is empty — plus projects and artifacts).
 - UAH rate comes from the NBU API (`NbuExchangeRateProvider`) and is overridable per export.
 - Auth: bcrypt + JWT in an httpOnly cookie `cw_session`. Brute-force protection is `LoginThrottle` (table
@@ -99,4 +107,9 @@ card grids, no gradients/emoji. Before editing via Pencil MCP, confirm the activ
   subtasks → graph (65dvh) and the artifact editor becomes a full-screen sheet. Check new screens at 375px width.
 - The task page (`features/task`, React Flow graph + CodeMirror editor) is lazy-loaded. Artifact text autosaves 1 s
   after the last edit (and on switch/close/⌘S).
+- PWA: `public/manifest.webmanifest`, apple meta in `index.html`, `public/sw.js` (registered in prod only; network-first
+  `index.html` with a 3 s fallback to cache, cache-first `/assets/*`, never `/api`; Caddy serves sw/manifest `no-cache`).
+  All downloads go through `lib/download.ts` (`download()` / `onDownloadClick()`): in the iOS Home Screen app
+  `<a download>` fails silently and new windows have no session cookie, so files are fetched and passed to the share
+  sheet. Don't add plain `window.open`/`target="_blank"` to API URLs.
 - Docker: the root `.dockerignore` keeps host `node_modules` out of the caddy build context — don't remove it.

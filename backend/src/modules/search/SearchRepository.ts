@@ -67,7 +67,7 @@ export class SearchRepository {
       `SELECT a.id, a.title, t.id AS "taskId", t.title AS "taskTitle", p.name AS "projectName"
        FROM artifacts a JOIN tasks t ON t.id = a.task_id JOIN stages s ON s.id = t.stage_id
        JOIN projects p ON p.id = s.project_id
-       WHERE p.user_id = $1 AND a.title ILIKE $2 ORDER BY a.updated_at DESC LIMIT $3`,
+       WHERE p.user_id = $1 AND (a.title ILIKE $2 OR a.file_name ILIKE $2) ORDER BY a.updated_at DESC LIMIT $3`,
       [userId, `%${escapeLike(q)}%`, limit],
     );
   }

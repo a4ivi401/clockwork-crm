@@ -20,9 +20,10 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { ArtifactGraph as Graph } from '../../api/hooks';
 import { useArtifactActions } from '../../api/hooks';
 import type { Artifact, ArtifactLink } from '../../api/types';
+import { download } from '../../lib/download';
 import { toastError } from '../../lib/errors';
-import { relativeTime } from '../../lib/format';
-import { KINDS } from './artifactKinds';
+import { fileSize, relativeTime } from '../../lib/format';
+import { fileExt, KINDS } from './artifactKinds';
 import { t } from '../../i18n';
 
 type ArtifactNodeData = { artifact: Artifact; active: boolean; linkCount: number };
@@ -51,6 +52,15 @@ const ArtifactNodeView = memo(function ArtifactNodeView({ data, selected }: Node
         {linkCount > 0 && <span className="ml-auto num">{t('{n} св.', { n: linkCount })}</span>}
       </div>
       <div className="line-clamp-2 text-[13px] leading-snug font-semibold">{artifact.title}</div>
+      {artifact.file && (
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
+          <span className="num shrink-0 rounded bg-wash px-1.5 py-px text-[10px] font-medium tracking-wide text-ink-2 uppercase">
+            {fileExt(artifact.file.name) || t('файл')}
+          </span>
+          <span className="min-w-0 truncate">{artifact.file.name}</span>
+          <span className="num ml-auto shrink-0 text-ink-3">{fileSize(artifact.file.size)}</span>
+        </div>
+      )}
       {preview && <div className="line-clamp-2 text-xs leading-snug text-ink-2">{preview}</div>}
       <div className="text-[11px] text-ink-3">{t('изм. {when}', { when: relativeTime(artifact.updatedAt) })}</div>
       <Handle
@@ -192,7 +202,7 @@ export function ArtifactGraph({ taskId, graph, activeId, onOpen, onCreate, onDel
       {menu && (
         <FloatingMenu x={menu.x} y={menu.y}>
           <MenuItem onClick={() => (onOpen(menu.artifact.id), closeMenus())}>{t('Открыть')}</MenuItem>
-          <MenuItem onClick={() => (window.open(`/api/artifacts/${menu.artifact.id}/download`), closeMenus())}>{t('Скачать .md')}</MenuItem>
+          <MenuItem onClick={() => (download(`/api/artifacts/${menu.artifact.id}/download`), closeMenus())}>{t('Скачать .md')}</MenuItem>
           <div className="my-1 h-px bg-line" />
           <MenuItem danger onClick={() => (onDelete(menu.artifact), closeMenus())}>{t('Удалить')}</MenuItem>
         </FloatingMenu>

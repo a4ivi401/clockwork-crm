@@ -7,11 +7,13 @@ import { Download, MoreHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { artifactDownloadUrl, useArtifactActions, type ArtifactGraph } from '../../api/hooks';
+import { artifactDownloadUrl, artifactFileUrl, useArtifactActions, type ArtifactGraph } from '../../api/hooks';
 import type { Artifact, ArtifactKind } from '../../api/types';
+import { download, onDownloadClick } from '../../lib/download';
 import { toastError } from '../../lib/errors';
 import { time } from '../../lib/format';
-import { KIND_ORDER, KINDS } from './artifactKinds';
+import { ArtifactFilePane } from './ArtifactFilePane';
+import { fileExt, KIND_ORDER, KINDS } from './artifactKinds';
 import { t } from '../../i18n';
 
 type SaveState = { kind: 'idle' } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'saved'; at: string } | { kind: 'error' };
@@ -37,10 +39,13 @@ interface Props {
   onDelete: (a: Artifact) => void;
 }
 
-/** Right drawer: editable title/kind, markdown text with 1 s autosave, preview, links, download. */
+/** Right drawer: editable title/kind, attached file, markdown text with 1 s autosave, preview, links, download. */
 export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDelete }: Props) {
   const actions = useArtifactActions(taskId);
-  const [tab, setTab] = useState<'text' | 'preview'>(artifact.content ? 'preview' : 'text');
+  const hasFile = artifact.file !== null;
+  const [tab, setTab] = useState<'file' | 'text' | 'preview'>(hasFile ? 'file' : artifact.content ? 'preview' : 'text');
+  const [replacing, setReplacing] = useState<number | null>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(artifact.title);
   const [content, setContent] = useState(artifact.content);
   const [save, setSave] = useState<SaveState>({ kind: 'saved', at: artifact.updatedAt });
@@ -108,6 +113,18 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
     .map((l) => ({ link: l, other: byId.get(l.sourceId === artifact.id ? l.targetId : l.sourceId), outgoing: l.sourceId === artifact.id }))
     .filter((r) => r.other);
 
+  const replaceFile = async (file: File) => {
+    setReplacing(0);
+    try {
+      await actions.replaceFile.mutateAsync({ id: artifact.id, file, onProgress: setReplacing });
+      setTab('file');
+    } catch (e) {
+      toastError(e, t('Не удалось загрузить «{name}»', { name: file.name }));
+    } finally {
+      setReplacing(null);
+    }
+  };
+
   const setKind = (kind: ArtifactKind) =>
     actions.update.mutate({ id: artifact.id, kind }, { onError: (e) => toastError(e) });
 
@@ -137,14 +154,38 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
         </Dropdown>
         <SaveIndicator state={save} />
         <div className="ml-auto flex items-center gap-1">
-          <a
-            href={artifactDownloadUrl(artifact.id)}
-            onClick={() => void flush()}
-            className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-wash hover:text-ink max-sm:hidden"
-            download
-          >
-            <Download size={14} /> .md
-          </a>
+          {artifact.file ? (
+            <a
+              href={artifactFileUrl(artifact.id, true)}
+              onClick={onDownloadClick(artifactFileUrl(artifact.id, true))}
+              className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-wash hover:text-ink max-sm:hidden"
+              download
+            >
+              <Download size={14} /> {fileExt(artifact.file.name) ? `.${fileExt(artifact.file.name)}` : t('Файл')}
+            </a>
+          ) : (
+            <a
+              href={artifactDownloadUrl(artifact.id)}
+              onClick={(e) => {
+                void flush();
+                onDownloadClick(artifactDownloadUrl(artifact.id))(e);
+              }}
+              className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-wash hover:text-ink max-sm:hidden"
+              download
+            >
+              <Download size={14} /> .md
+            </a>
+          )}
+          <input
+            ref={replaceInput}
+            type="file"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void replaceFile(f);
+            }}
+          />
           <Dropdown>
             <Button isIconOnly variant="ghost" size="sm" aria-label={t('Ещё')}>
               <MoreHorizontal size={15} />
@@ -153,11 +194,21 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
               <Dropdown.Menu
                 onAction={(k) => {
                   if (k === 'copy') void navigator.clipboard.writeText(content);
-                  if (k === 'download') void flush().then(() => window.open(artifactDownloadUrl(artifact.id)));
+                  if (k === 'download') void flush().then(() => download(artifactDownloadUrl(artifact.id)));
+                  if (k === 'downloadFile') download(artifactFileUrl(artifact.id, true));
+                  if (k === 'file') replaceInput.current?.click();
                   if (k === 'delete') onDelete(artifact);
                 }}
               >
-                <Dropdown.Item id="download" textValue={t('Скачать .md')} className="sm:hidden"><Label>{t('Скачать .md')}</Label></Dropdown.Item>
+                {hasFile && (
+                  <Dropdown.Item id="downloadFile" textValue={t('Скачать файл')} className="sm:hidden"><Label>{t('Скачать файл')}</Label></Dropdown.Item>
+                )}
+                <Dropdown.Item id="file" textValue={hasFile ? t('Заменить файл') : t('Прикрепить файл')}>
+                  <Label>{hasFile ? t('Заменить файл') : t('Прикрепить файл')}</Label>
+                </Dropdown.Item>
+                {(!hasFile || content.trim() !== '') && (
+                  <Dropdown.Item id="download" textValue={t('Скачать .md')} className={hasFile ? '' : 'sm:hidden'}><Label>{t('Скачать .md')}</Label></Dropdown.Item>
+                )}
                 <Dropdown.Item id="copy" textValue={t('Скопировать markdown')}><Label>{t('Скопировать markdown')}</Label></Dropdown.Item>
                 <Separator />
                 <Dropdown.Item id="delete" textValue={t('Удалить')} variant="danger"><Label>{t('Удалить артефакт')}</Label></Dropdown.Item>
@@ -202,22 +253,28 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
           </div>
         )}
         <div className="flex gap-1 border-b border-line">
-          {(['text', 'preview'] as const).map((k) => (
+          {(hasFile ? (['file', 'text', 'preview'] as const) : (['text', 'preview'] as const)).map((k) => (
             <button
               key={k}
               type="button"
               onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-3 pb-2 text-[13px] ${tab === k ? 'border-ink font-medium' : 'border-transparent text-ink-2 hover:text-ink'}`}
             >
-              {k === 'text' ? t('Текст') : t('Просмотр')}
+              {k === 'file' ? t('Файл') : k === 'text' ? (hasFile ? t('Заметки') : t('Текст')) : t('Просмотр')}
             </button>
           ))}
-          <span className="num ml-auto self-center pb-2 text-xs text-ink-3">{t('{n} сл.', { n: words })}</span>
+          {tab !== 'file' && <span className="num ml-auto self-center pb-2 text-xs text-ink-3">{t('{n} сл.', { n: words })}</span>}
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        {tab === 'text' ? (
+        {tab === 'file' && artifact.file ? (
+          <ArtifactFilePane
+            artifact={{ ...artifact, file: artifact.file }}
+            onReplace={() => replaceInput.current?.click()}
+            replacing={replacing}
+          />
+        ) : tab === 'text' ? (
           <CodeMirror
             value={content}
             onChange={(v) => {
@@ -226,7 +283,7 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
             }}
             extensions={extensions}
             basicSetup={{ lineNumbers: false, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: false }}
-            placeholder={t('# Заголовок\n\nПишите в markdown…')}
+            placeholder={hasFile ? t('Заметки к файлу в markdown…') : t('# Заголовок\n\nПишите в markdown…')}
             autoFocus={!content}
             height="100%"
             className="h-full"

@@ -27,6 +27,11 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       res.status(413).json({ error: { code: 'TOO_LARGE', message: translate('http.tooLarge', locale) } });
       return;
     }
+    if (err?.name === 'MulterError') {
+      // wrong field name, too many files/fields, …
+      res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: translate('validation.invalidData', locale) } });
+      return;
+    }
     logger.error({ err }, 'unhandled error');
     res.status(500).json({ error: { code: 'INTERNAL', message: translate('http.internal', locale) } });
   };

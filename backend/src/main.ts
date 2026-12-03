@@ -11,6 +11,15 @@ async function main(): Promise<void> {
   const container = new Container(config);
   await new Migrator(container.db).run((m) => logger.info(m));
 
+  // Files of artifacts deleted together with their task/project are cleaned up here (rows cascade, files don't).
+  const sweep = () =>
+    container.artifacts.sweepOrphanFiles().then(
+      (n) => n && logger.info(`removed ${n} orphaned artifact file(s)`),
+      (err) => logger.warn({ err }, 'artifact file sweep failed'),
+    );
+  void sweep();
+  setInterval(sweep, 6 * 60 * 60 * 1000).unref();
+
   const server = new App(container, logger).express.listen(config.port, () =>
     logger.info(`API listening on :${config.port}`),
   );
