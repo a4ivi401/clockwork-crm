@@ -8,7 +8,7 @@ import { useMe } from '../../api/hooks';
 import { keys } from '../../api/keys';
 import { CommandPalette } from '../timer/CommandPalette';
 import { TimerProvider } from '../timer/TimerProvider';
-import { TopBar } from './TopBar';
+import { BottomNav, TopBar } from './TopBar';
 
 /** Authenticated layout: top bar, timer context, ⌘K. Redirects to /login without a session. */
 export function AppShell() {
@@ -46,9 +46,10 @@ export function AppShell() {
   return (
     <TimerProvider>
       <TopBar />
-      <main className="mx-auto max-w-[1440px] px-6 pt-8 pb-16 lg:px-10">
+      <main className="mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-8 md:pb-16 lg:px-10">
         <Outlet />
       </main>
+      <BottomNav />
       <CommandPalette />
     </TimerProvider>
   );
@@ -56,9 +57,9 @@ export function AppShell() {
 
 export function PageHeader({ title, subtitle, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:gap-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{title}</h1>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em] md:text-[26px]">{title}</h1>
         {subtitle && <div className="text-sm text-ink-2">{subtitle}</div>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}

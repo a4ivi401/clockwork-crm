@@ -42,7 +42,7 @@ export function ProfilePage() {
       <PageHeader title={t('Профиль')} />
       <div className="flex flex-col gap-6">
         <Card title={t('Основное')}>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -58,7 +58,7 @@ export function ProfilePage() {
               </span>
             </button>
             <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" isPending={avatar.upload.isPending} onPress={() => fileRef.current?.click()}>
                   {t('Загрузить фото')}
                 </Button>
@@ -82,7 +82,7 @@ export function ProfilePage() {
               }}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField value={form.name} onChange={(name) => setForm((s) => ({ ...s, name }))}>
               <Label className="text-xs font-medium text-ink-2">{t('Имя (исполнитель в отчёте)')}</Label>
               <Input />
@@ -109,7 +109,7 @@ export function ProfilePage() {
         </Card>
 
         <div className="flex justify-end">
-          <Button isDisabled={!dirty || !valid} isPending={update.isPending} onPress={save}>
+          <Button className="max-sm:w-full" isDisabled={!dirty || !valid} isPending={update.isPending} onPress={save}>
             {t('Сохранить изменения')}
           </Button>
         </div>
@@ -157,7 +157,7 @@ function PasswordCard() {
         <Input autoComplete="current-password" className="max-w-sm" />
       </TextField>
       {error && <p className="-mt-2 text-[13px] text-timer">{error}</p>}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField type="password" value={v.next} onChange={(next) => setV((s) => ({ ...s, next }))} isInvalid={short}>
           <Label className="text-xs font-medium text-ink-2">{t('Новый пароль')}</Label>
           <Input autoComplete="new-password" />
@@ -180,7 +180,7 @@ function PasswordCard() {
 
 function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-card p-6">
+    <section className="flex flex-col gap-4 rounded-xl border border-line bg-card p-4 sm:p-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {description && <p className="text-[13px] text-ink-3">{description}</p>}

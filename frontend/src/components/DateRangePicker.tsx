@@ -106,14 +106,14 @@ export function DateRangePicker({ value, onChange, presets = standardPresets(), 
 
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      <Button variant="secondary" className="justify-start gap-2 font-normal">
+      <Button variant="secondary" className="max-w-full min-w-0 justify-start gap-2 font-normal">
         <CalendarDays size={15} className="text-ink-3" />
         <span className="num text-[13px]">{formatRange(value)}</span>
-        {activePreset && <span className="text-xs text-ink-3">· {activePreset.label}</span>}
+        {activePreset && <span className="truncate text-xs text-ink-3 max-sm:hidden">· {activePreset.label}</span>}
       </Button>
-      <Popover.Content placement="bottom start" className="overflow-hidden rounded-xl p-0">
-        <Popover.Dialog className="flex p-0 outline-none">
-          <div className="flex w-48 flex-col gap-0.5 border-r border-line bg-[#FAF9F7] p-2">
+      <Popover.Content placement="bottom start" className="max-w-[calc(100vw-16px)] overflow-hidden rounded-xl p-0">
+        <Popover.Dialog className="flex p-0 outline-none max-sm:max-h-[calc(100dvh-140px)] max-sm:flex-col max-sm:overflow-y-auto">
+          <div className="flex w-48 flex-col gap-0.5 border-r border-line bg-[#FAF9F7] p-2 max-sm:w-full max-sm:flex-row max-sm:flex-wrap max-sm:gap-1 max-sm:border-r-0 max-sm:border-b">
             {presets.map((p) => (
               <button
                 key={p.id}
@@ -124,7 +124,7 @@ export function DateRangePicker({ value, onChange, presets = standardPresets(), 
                   onChange(p.range);
                   setOpen(false);
                 }}
-                className={`rounded-lg px-2.5 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`rounded-lg px-2.5 py-2 text-left text-[13px] max-sm:py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
                   activePreset?.id === p.id ? 'bg-card font-medium shadow-[0_0_0_1px_#E4E1DA]' : 'text-ink-2 hover:bg-wash hover:text-ink'
                 }`}
               >
@@ -132,15 +132,15 @@ export function DateRangePicker({ value, onChange, presets = standardPresets(), 
               </button>
             ))}
           </div>
-          <div className="flex w-[300px] flex-col gap-3 p-4">
+          <div className="flex w-[300px] max-w-full flex-col gap-3 p-4 max-sm:w-full max-sm:p-3">
             <div className="flex items-center justify-between">
-              <button type="button" aria-label={t('Предыдущий месяц')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="rounded-md p-1 text-ink-2 hover:bg-wash">
+              <button type="button" aria-label={t('Предыдущий месяц')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="rounded-md p-1 text-ink-2 hover:bg-wash pointer-coarse:p-2">
                 <ChevronLeft size={16} />
               </button>
               <span className="text-sm font-medium">
                 {monthName(month.getMonth())} {month.getFullYear()}
               </span>
-              <button type="button" aria-label={t('Следующий месяц')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-md p-1 text-ink-2 hover:bg-wash">
+              <button type="button" aria-label={t('Следующий месяц')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-md p-1 text-ink-2 hover:bg-wash pointer-coarse:p-2">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -157,7 +157,7 @@ export function DateRangePicker({ value, onChange, presets = standardPresets(), 
                     type="button"
                     onClick={() => pick(c.iso)}
                     onMouseEnter={() => setHover(c.iso)}
-                    className={`relative flex h-9 flex-col items-center justify-center text-[13px] ${
+                    className={`relative flex h-9 flex-col pointer-coarse:h-10 items-center justify-center text-[13px] ${
                       edge ? 'rounded-lg bg-ink font-medium text-white' : inRange ? 'bg-wash' : 'rounded-lg hover:bg-wash'
                     } ${c.inMonth ? '' : 'text-ink-3/60'} ${c.iso === today && !edge ? 'font-semibold' : ''}`}
                   >

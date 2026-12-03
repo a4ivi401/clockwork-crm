@@ -26,14 +26,14 @@ export function TimerPill() {
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-full bg-timer-soft py-1.5 pr-1.5 pl-1.5">
+    <div className="flex min-w-0 items-center gap-1 rounded-full bg-timer-soft py-1 pr-1 pl-1 md:py-1.5 md:pr-1.5 md:pl-1.5">
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={t('Запущенный таймер')}
-        className="flex cursor-pointer items-center gap-3 rounded-full py-0.5 pr-2 pl-2 text-left outline-offset-2 transition-colors hover:bg-[#F7DDD2]"
+        className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full py-1 pr-2 pl-2 sm:gap-3 md:py-0.5 text-left outline-offset-2 transition-colors hover:bg-[#F7DDD2]"
       >
         <span className="size-2 animate-pulse rounded-full bg-timer" />
-        <span className="hidden max-w-56 flex-col leading-tight sm:flex">
+        <span className="hidden max-w-56 min-w-0 flex-col leading-tight lg:flex">
           <span className="truncate text-[13px] font-semibold">{entry.subtaskTitle}</span>
           <span className="truncate text-[11px] text-ink-2">
             {entry.projectName} · {entry.taskTitle}
@@ -41,7 +41,7 @@ export function TimerPill() {
         </span>
         <ElapsedClock startedAt={entry.startedAt} className="num text-sm font-medium" />
       </Popover.Trigger>
-      <Popover.Content placement="bottom end" className="w-[340px] overflow-hidden rounded-xl p-0">
+      <Popover.Content placement="bottom end" className="w-[min(340px,calc(100vw-16px))] overflow-hidden rounded-xl p-0">
         <Popover.Dialog className="p-0 outline-none">
           <TimerDetails
             onNote={setNote}
@@ -61,7 +61,7 @@ export function TimerPill() {
         type="button"
         aria-label={t('Остановить')}
         onClick={() => void stop()}
-        className="flex size-7 items-center justify-center rounded-full bg-timer text-white transition-transform hover:scale-105"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-timer text-white transition-transform hover:scale-105 md:size-7"
       >
         <Square size={11} fill="currentColor" />
       </button>
@@ -116,11 +116,11 @@ function TimerDetails({ onNote, onSwitch, onStop }: { onNote: (n: string) => Pro
           {me ? ` · ${money((totalToday / 3600) * me.hourlyRate)}` : ''}
         </span>
       </div>
-      <div className="flex gap-2 border-t border-line p-3">
-        <Button variant="secondary" className="flex-1" onPress={onSwitch}>
+      <div className="flex flex-wrap gap-2 border-t border-line p-3">
+        <Button variant="secondary" className="min-w-36 flex-1" onPress={onSwitch}>
           <Repeat size={14} /> {t('Сменить подзадачу')}
         </Button>
-        <Button variant="danger" className="flex-1" onPress={onStop}>
+        <Button variant="danger" className="min-w-36 flex-1" onPress={onStop}>
           <Square size={11} fill="currentColor" /> {t('Остановить')}
         </Button>
       </div>

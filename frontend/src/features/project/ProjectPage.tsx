@@ -71,14 +71,14 @@ export function ProjectPage() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="text-[13px] text-ink-3">
             <Link to="/projects" className="hover:text-ink-2">{t('Проекты')}</Link> / {view.clientName || t('Без клиента')}
           </div>
           <div className="flex items-center gap-3">
-            <span className="size-3 rounded-full" style={{ background: view.color }} />
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em]">
+            <span className="size-3 shrink-0 rounded-full" style={{ background: view.color }} />
+            <h1 className="min-w-0 text-[22px] leading-tight font-semibold tracking-[-0.02em] break-words md:text-[26px]">
               <InlineEdit value={view.name} onSave={(name) => saveProject.mutate({ id: view.id, name }, { onError: (e) => toastError(e) })} />
             </h1>
           </div>
@@ -91,8 +91,8 @@ export function ProjectPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-8 max-lg:grid-cols-1">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           {view.stages.map((stage) => (
             <StageSection
               key={stage.id}
@@ -179,15 +179,15 @@ function StageSection({
       onDrop={onDrop}
     >
       <div
-        className={`group flex items-center gap-3 rounded-lg px-1 py-1 ${over ? 'bg-wash' : ''}`}
+        className={`group flex items-center gap-2 rounded-lg px-1 py-1 sm:gap-3 ${over ? 'bg-wash' : ''}`}
         draggable={!renaming}
         onDragStart={(e) => {
           drag = { kind: 'stage', stage };
           e.dataTransfer.effectAllowed = 'move';
         }}
       >
-        <GripVertical size={14} className="cursor-grab text-ink-3 opacity-0 group-hover:opacity-100" />
-        <h2 className="min-w-0 text-[15px] font-semibold">
+        <GripVertical size={14} className="shrink-0 cursor-grab text-ink-3 opacity-0 group-hover:opacity-100 pointer-coarse:hidden" />
+        <h2 className="min-w-0 truncate text-[15px] font-semibold">
           <InlineEdit
             value={stage.name}
             editing={renaming}
@@ -195,13 +195,13 @@ function StageSection({
             onSave={(name) => m.work.updateStage.mutate({ id: stage.id, name }, { onError: (e) => toastError(e) })}
           />
         </h2>
-        <span className="text-xs text-ink-3">
+        <span className="shrink-0 text-xs whitespace-nowrap text-ink-3 max-sm:hidden">
           {tn(stage.tasks.length, 'task')}
         </span>
-        <div className="ml-auto flex items-center gap-3">
-          <ProgressBar value={stage.progress} width={80} height={4} />
-          <span className="num w-10 text-right text-xs text-ink-2">{stage.progress}%</span>
-          <span className="num w-20 text-right text-[13px] text-ink-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <span className="max-sm:hidden"><ProgressBar value={stage.progress} width={80} height={4} /></span>
+          <span className="num text-right text-xs text-ink-2 sm:w-10">{stage.progress}%</span>
+          <span className="num text-right text-[13px] text-ink-2 sm:w-20">
             <LiveTotal seconds={stage.trackedSeconds} active={stage.tasks.some((t) => t.id === entry?.taskId)} />
           </span>
           <Dropdown>
@@ -319,7 +319,7 @@ function TaskRow({
           }
           if (e.key === 'F2') setRenaming(true);
         }}
-        className="group flex cursor-pointer items-center gap-3 px-4 py-3 outline-none hover:bg-[#FBFAF8] focus-visible:bg-wash"
+        className="group flex cursor-pointer items-center gap-2 py-2.5 pr-2 pl-3 outline-none hover:bg-[#FBFAF8] focus-visible:bg-wash sm:gap-3 sm:px-4 sm:py-3"
       >
         <ChevronRight size={15} className={`shrink-0 text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         {task.subtasks.length === 0 && (
@@ -333,17 +333,17 @@ function TaskRow({
             onSave={(title) => m.work.updateTask.mutate({ id: task.id, title }, { onError: (e) => toastError(e) })}
           />
         </span>
-        {running && <span className="size-1.5 animate-pulse rounded-full bg-timer" />}
-        <span className="num w-12 text-right text-xs text-ink-3">
+        {running && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-timer" />}
+        <span className="num shrink-0 text-right text-xs text-ink-3 sm:w-12">
           {task.subtasks.length ? `${doneCount}/${task.subtasks.length}` : ''}
         </span>
-        <ProgressBar value={task.progress} width={72} height={4} />
-        <span className={`num w-20 text-right text-[13px] ${running ? 'text-timer' : 'text-ink-2'}`}>
+        <span className="max-sm:hidden"><ProgressBar value={task.progress} width={72} height={4} /></span>
+        <span className={`num shrink-0 text-right text-[13px] sm:w-20 ${running ? 'text-timer' : 'text-ink-2'}`}>
           {running && entry ? <ElapsedClock startedAt={entry.startedAt} base={task.trackedSeconds - liveSeconds(entry.startedAt)} /> : clock(task.trackedSeconds)}
         </span>
         <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <Dropdown>
-            <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия с задачей')} className="opacity-50 group-hover:opacity-100">
+            <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия с задачей')} className="opacity-50 group-hover:opacity-100 pointer-coarse:opacity-100">
               <MoreHorizontal size={15} />
             </Button>
             <Dropdown.Popover placement="bottom end" className="min-w-56">
@@ -396,7 +396,7 @@ function TaskRow({
       </div>
 
       {open && (
-        <div className="flex flex-col gap-0.5 bg-[#FBFAF8] px-4 pt-1 pb-2 pl-11">
+        <div className="flex flex-col gap-0.5 bg-[#FBFAF8] px-2 pt-1 pb-2 sm:px-4 sm:pl-11">
           {task.subtasks.map((s) => (
             <SubtaskRow key={s.id} task={task} subtask={s} m={m} onManual={onManual} />
           ))}
@@ -406,7 +406,7 @@ function TaskRow({
             leading={<span className="size-4 rounded-[5px] border-[1.5px] border-[#C9C6BE]" />}
             onAdd={(title) => m.work.createSubtask.mutateAsync({ taskId: task.id, title }).catch((e) => toastError(e))}
           />
-          <Link to={`/tasks/${task.id}`} className="self-start px-2.5 py-1 text-xs text-ink-3 hover:text-ink">
+          <Link to={`/tasks/${task.id}`} className="self-start px-2.5 py-2 text-xs text-ink-3 hover:text-ink sm:py-1">
             {t('Открыть задачу и артефакты →')}
           </Link>
         </div>
@@ -427,11 +427,12 @@ const liveSeconds = (startedAt: string) => Math.max(0, (Date.now() - new Date(st
 function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: Subtask; m: ReturnType<typeof useProjectMutations>; onManual: (id: string) => void }) {
   const { entry, isRunning, toggle } = useTimerContext();
   const [hint, setHint] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const running = isRunning(subtask.id);
 
   return (
     <div
-      draggable
+      draggable={!renaming}
       onDragStart={(e) => {
         drag = { kind: 'subtask', task, subtaskId: subtask.id };
         e.dataTransfer.effectAllowed = 'move';
@@ -453,23 +454,26 @@ function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: S
         void m.moveSubtask(task, drag.subtaskId, subtask.id);
         drag = null;
       }}
-      className={`group flex items-center gap-3 rounded-lg px-2.5 py-2 ${running ? 'bg-timer-soft' : 'hover:bg-wash'} ${hint ? 'shadow-[inset_0_2px_0_#1B1B1F]' : ''}`}
+      className={`group flex items-center gap-2 rounded-lg py-1.5 pr-1 pl-2.5 sm:gap-3 sm:py-2 sm:pr-2.5 ${running ? 'bg-timer-soft' : 'hover:bg-wash'} ${hint ? 'shadow-[inset_0_2px_0_#1B1B1F]' : ''}`}
     >
       <CheckBox checked={subtask.isDone} onChange={(v) => void m.toggleSubtask(task.id, subtask.id, v)} label={t('Подзадача выполнена')} size={16} />
       <span className={`min-w-0 flex-1 truncate text-sm ${subtask.isDone ? 'text-ink-3 line-through' : ''}`}>
         <InlineEdit
           value={subtask.title}
+          editing={renaming}
+          onEditingChange={setRenaming}
           onSave={(title) => m.work.updateSubtask.mutate({ id: subtask.id, title }, { onError: (e) => toastError(e) })}
         />
       </span>
       <Dropdown>
-        <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия с подзадачей')} className="size-7 min-w-7 opacity-0 group-hover:opacity-100">
+        <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия с подзадачей')} className="size-7 min-w-7 opacity-0 group-hover:opacity-100 pointer-coarse:size-9 pointer-coarse:min-w-9 pointer-coarse:opacity-60">
           <MoreHorizontal size={14} />
         </Button>
         <Dropdown.Popover placement="bottom end" className="min-w-52">
           <Dropdown.Menu
             onAction={(key) => {
               if (key === 'manual') onManual(subtask.id);
+              if (key === 'rename') setRenaming(true);
               if (key === 'delete')
                 deleteWithUndo({
                   id: subtask.id,
@@ -481,12 +485,13 @@ function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: S
             }}
           >
             <Dropdown.Item id="manual" textValue={t('Добавить время вручную')}><Label>{t('Добавить время вручную')}</Label></Dropdown.Item>
+            <Dropdown.Item id="rename" textValue={t('Переименовать')}><Label>{t('Переименовать')}</Label></Dropdown.Item>
             <Separator />
             <Dropdown.Item id="delete" textValue={t('Удалить')} variant="danger"><Label>{t('Удалить')}</Label></Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown>
-      <span className={`num w-16 text-right text-[13px] ${running ? 'font-medium text-timer' : 'text-ink-3'}`}>
+      <span className={`num shrink-0 text-right text-[13px] sm:w-16 ${running ? 'font-medium text-timer' : 'text-ink-3'}`}>
         {running && entry ? (
           <ElapsedClock startedAt={entry.startedAt} base={subtask.trackedSeconds - liveSeconds(entry.startedAt)} />
         ) : (
@@ -497,7 +502,7 @@ function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: S
         type="button"
         onClick={() => void toggle(subtask.id)}
         aria-label={running ? t('Остановить таймер') : t('Запустить таймер')}
-        className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors sm:size-7 ${
           running ? 'bg-timer text-white' : 'border border-line bg-card text-ink-2 hover:border-ink hover:text-ink'
         }`}
       >
@@ -518,13 +523,13 @@ function SummaryAside({ project, onManual }: { project: ProjectTree; onManual: (
   );
 
   return (
-    <aside className="sticky top-24 flex flex-col gap-4">
+    <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-card p-5">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] text-ink-2">{t('Прогресс')}</span>
           <span className="num text-2xl font-medium">{project.progress}%</span>
         </div>
-        <ProgressBar value={project.progress} width={280} />
+        <ProgressBar value={project.progress} width="100%" />
         <div className="text-xs text-ink-3">
           {t('Готово {done} из {total}', { done: counts.done, total: tn(counts.tasks, 'task') })}
         </div>

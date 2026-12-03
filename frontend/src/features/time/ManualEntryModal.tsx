@@ -138,8 +138,8 @@ export function ManualEntryModal({ isOpen, onOpenChange, projectId: initialProje
           <span className="text-xs text-ink-3">{t('В проекте пока нет подзадач — время пишется на подзадачи.')}</span>
         )}
       </label>
-      <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-3">
-        <label className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-3 max-sm:grid-cols-2">
+        <label className="flex min-w-0 flex-col gap-1.5 max-sm:col-span-2">
           <span className="text-xs font-medium text-ink-2">{t('Дата')}</span>
           <input type="date" className={`${selectCls} num`} value={date} max={isoDate(new Date())} onChange={(e) => setDate(e.target.value)} />
         </label>

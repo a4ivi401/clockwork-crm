@@ -75,12 +75,12 @@ export function TimePage() {
         }
         actions={<Button onPress={() => setModal({})}><Plus size={15} /> {t('Добавить вручную')}</Button>}
       />
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-2 sm:gap-3">
         <DateRangePicker value={range} onChange={(r) => setParam({ from: r.from, to: r.to })} projectId={projectId || undefined} />
         <select
           value={projectId}
           onChange={(e) => setParam({ projectId: e.target.value })}
-          className="h-10 rounded-[var(--radius)] border border-line bg-card px-3 text-[13px] outline-none focus:border-ink"
+          className="h-10 max-w-full min-w-0 rounded-[var(--radius)] border border-line bg-card px-3 text-[13px] outline-none focus:border-ink max-sm:w-full"
         >
           <option value="">{t('Все проекты')}</option>
           {projects.map((p) => (
@@ -119,26 +119,26 @@ export function TimePage() {
                     <div
                       key={e.id}
                       onDoubleClick={() => e.endedAt && setModal({ entry: e })}
-                      className="group grid grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)_90px_36px] items-center gap-4 border-b border-line px-5 py-3 last:border-0 hover:bg-[#FBFAF8]"
+                      className="group grid grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)_90px_36px] items-center gap-4 border-b border-line px-5 py-3 last:border-0 hover:bg-[#FBFAF8] max-md:grid-cols-[minmax(0,1fr)_auto_36px] max-md:gap-x-2 max-md:gap-y-0.5 max-md:py-2.5 max-md:pr-2 max-md:pl-4"
                     >
-                      <span className="num text-[13px] text-ink-2">
+                      <span className="num text-[13px] text-ink-2 max-md:col-start-1 max-md:row-start-2 max-md:text-xs max-md:text-ink-3">
                         {time(e.startedAt)}–{e.endedAt ? time(e.endedAt) : '…'}
                       </span>
-                      <span className="flex min-w-0 flex-col">
+                      <span className="flex min-w-0 flex-col max-md:col-start-1 max-md:row-start-1">
                         <span className="truncate text-sm">{e.subtaskTitle}</span>
                         {e.note && <span className="truncate text-xs text-ink-3">{e.note}</span>}
                       </span>
-                      <Link to={`/tasks/${e.taskId}`} className="flex min-w-0 items-center gap-2 text-[13px] text-ink-2 hover:text-ink">
+                      <Link to={`/tasks/${e.taskId}`} className="flex min-w-0 items-center gap-2 text-[13px] text-ink-2 hover:text-ink max-md:col-start-1 max-md:row-start-3 max-md:text-xs">
                         <span className="size-2 shrink-0 rounded-full" style={{ background: e.projectColor }} />
                         <span className="truncate">
                           {e.projectName} · {e.taskTitle}
                         </span>
                       </Link>
-                      <span className={`num text-right text-sm ${e.endedAt ? '' : 'font-medium text-timer'}`}>
+                      <span className={`num text-right text-sm max-md:col-start-2 max-md:row-[1/4] ${e.endedAt ? '' : 'font-medium text-timer'}`}>
                         {e.endedAt ? clock(e.seconds) : <ElapsedClock startedAt={e.startedAt} />}
                       </span>
                       <Dropdown>
-                        <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-50 group-hover:opacity-100">
+                        <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-50 group-hover:opacity-100 pointer-coarse:opacity-100 max-md:col-start-3 max-md:row-[1/4]">
                           <MoreHorizontal size={15} />
                         </Button>
                         <Dropdown.Popover placement="bottom end" className="min-w-44">

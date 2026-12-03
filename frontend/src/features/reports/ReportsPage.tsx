@@ -73,12 +73,17 @@ export function ReportsPage() {
           {list.map((r) => (
             <div
               key={r.id}
-              className="group grid grid-cols-[64px_minmax(0,1.4fr)_minmax(0,1.2fr)_80px_110px_90px_150px_84px] items-center gap-4 border-b border-line px-5 py-3 last:border-0 hover:bg-[#FBFAF8] max-lg:grid-cols-[64px_1fr_84px]"
+              className="group grid grid-cols-[64px_minmax(0,1.4fr)_minmax(0,1.2fr)_80px_110px_90px_150px_84px] items-center gap-4 border-b border-line px-5 py-3 last:border-0 hover:bg-[#FBFAF8] max-lg:grid-cols-[40px_minmax(0,1fr)_84px] max-lg:gap-3 max-lg:px-4"
             >
               <span className="num text-sm font-medium">{r.reportNumber}</span>
-              <span className="truncate text-sm">
-                {r.projectName}
-                {!r.projectId && <span className="ml-1.5 text-xs text-ink-3">{t('(проект удалён)')}</span>}
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm">
+                  {r.projectName}
+                  {!r.projectId && <span className="ml-1.5 text-xs text-ink-3">{t('(проект удалён)')}</span>}
+                </span>
+                <span className="num truncate text-xs text-ink-3 lg:hidden">
+                  {dmy(r.periodFrom)} — {dmy(r.periodTo)} · {money(r.totalUsd)}
+                </span>
               </span>
               <span className="num text-[13px] text-ink-2 max-lg:hidden">
                 {dmy(r.periodFrom)} — {dmy(r.periodTo)}
@@ -92,7 +97,7 @@ export function ReportsPage() {
                   <Download size={15} />
                 </Button>
                 <Dropdown>
-                  <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-50 group-hover:opacity-100">
+                  <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-50 group-hover:opacity-100 pointer-coarse:opacity-100">
                     <MoreHorizontal size={15} />
                   </Button>
                   <Dropdown.Popover placement="bottom end" className="min-w-52">

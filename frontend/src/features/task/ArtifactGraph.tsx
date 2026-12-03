@@ -56,7 +56,7 @@ const ArtifactNodeView = memo(function ArtifactNodeView({ data, selected }: Node
       <Handle
         type="source"
         position={Position.Right}
-        className="!size-3 !border-2 !border-card !bg-ink opacity-0 transition-opacity group-hover:opacity-100"
+        className="!size-3 !border-2 !border-card !bg-ink opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:!size-4 pointer-coarse:opacity-100"
       />
     </div>
   );
@@ -184,7 +184,7 @@ export function ArtifactGraph({ taskId, graph, activeId, onOpen, onCreate, onDel
             <Maximize2 size={13} />
           </ZoomButton>
         </Panel>
-        <Panel position="bottom-right" className="text-[11px] text-ink-3">
+        <Panel position="bottom-right" className="text-[11px] text-ink-3 max-md:hidden">
           {t('Потяните от точки справа у узла, чтобы связать')}
         </Panel>
       </ReactFlow>
@@ -242,7 +242,7 @@ function FloatingMenu({ x, y, children }: { x: number; y: number; children: Reac
       role="menu"
       onClick={(e) => e.stopPropagation()}
       className="fixed z-50 flex min-w-48 flex-col rounded-xl border border-line bg-card p-1 shadow-[0_12px_32px_rgba(27,27,31,0.12)]"
-      style={{ left: Math.min(x, window.innerWidth - 220), top: Math.min(y, window.innerHeight - 160) }}
+      style={{ left: Math.max(8, Math.min(x, window.innerWidth - 220)), top: Math.max(8, Math.min(y, window.innerHeight - 180)) }}
     >
       {children}
     </div>
@@ -255,7 +255,7 @@ function MenuItem({ children, onClick, danger }: { children: React.ReactNode; on
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-wash ${danger ? 'text-timer' : ''}`}
+      className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-[13px] hover:bg-wash md:py-1.5 ${danger ? 'text-timer' : ''}`}
     >
       {children}
     </button>
@@ -264,7 +264,7 @@ function MenuItem({ children, onClick, danger }: { children: React.ReactNode; on
 
 function ZoomButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="flex size-8 items-center justify-center text-ink-2 hover:bg-wash hover:text-ink">
+    <button type="button" aria-label={label} onClick={onClick} className="flex size-10 items-center justify-center text-ink-2 hover:bg-wash hover:text-ink md:size-8">
       {children}
     </button>
   );

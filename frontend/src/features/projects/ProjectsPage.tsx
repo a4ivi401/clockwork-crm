@@ -85,7 +85,7 @@ export function ProjectsPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="flex h-9 w-72 items-center gap-2 rounded-lg border border-line bg-card px-3">
+        <label className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-card px-3 sm:h-9 sm:w-72">
           <Search size={15} className="text-ink-3" />
           <input
             value={q}
@@ -94,12 +94,12 @@ export function ProjectsPage() {
             className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-3"
           />
         </label>
-        <div className="ml-auto flex items-center gap-1 text-[13px]">
+        <div className="flex items-center gap-1 text-[13px] sm:ml-auto">
           {(['recent', 'name', 'hours'] as const).map((s) => (
             <button
               key={s}
               onClick={() => setSort(s)}
-              className={`rounded-md px-2.5 py-1 ${sort === s ? 'bg-wash font-medium' : 'text-ink-2 hover:text-ink'}`}
+              className={`rounded-md px-2.5 py-1.5 sm:py-1 ${sort === s ? 'bg-wash font-medium' : 'text-ink-2 hover:text-ink'}`}
             >
               {{ recent: t('Недавние'), name: t('По имени'), hours: t('По часам') }[s]}
             </button>
@@ -129,13 +129,13 @@ export function ProjectsPage() {
                   setEditing(p);
                   setFormOpen(true);
                 }}
-                className="group grid grid-cols-[1fr_200px_110px_110px_40px] items-center gap-4 border-b border-line px-5 py-3.5 last:border-0 hover:bg-[#FBFAF8] max-md:grid-cols-[1fr_40px]"
+                className="group grid grid-cols-[1fr_200px_110px_110px_40px] items-center gap-4 border-b border-line px-5 py-3.5 last:border-0 hover:bg-[#FBFAF8] max-md:grid-cols-[minmax(0,1fr)_auto_40px] max-md:gap-2 max-md:px-4"
               >
                 <Link to={`/projects/${p.id}`} className="flex min-w-0 items-center gap-3">
                   <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: p.color }} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="flex items-center gap-2 truncate text-[15px] font-medium">
-                      {p.name}
+                    <span className="flex min-w-0 items-center gap-2 text-[15px] font-medium">
+                      <span className="truncate">{p.name}</span>
                       {live && <span className="size-1.5 animate-pulse rounded-full bg-timer" title={t('Идёт таймер')} />}
                     </span>
                     <span className="truncate text-[13px] text-ink-3">
@@ -149,10 +149,10 @@ export function ProjectsPage() {
                   <ProgressBar value={progress} width={140} />
                   <span className="num text-xs text-ink-2">{progress}%</span>
                 </div>
-                <span className="num text-right text-sm max-md:hidden">{hours(p.trackedSeconds)}</span>
+                <span className="num text-right text-sm max-md:text-[13px] max-md:text-ink-2">{hours(p.trackedSeconds)}</span>
                 <span className="num text-right text-sm text-ink-2 max-md:hidden">{money((p.trackedSeconds / 3600) * rateOf(p))}</span>
                 <Dropdown>
-                  <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-60 group-hover:opacity-100">
+                  <Button isIconOnly variant="ghost" size="sm" aria-label={t('Действия')} className="opacity-60 group-hover:opacity-100 pointer-coarse:opacity-100">
                     <MoreHorizontal size={16} />
                   </Button>
                   <Dropdown.Popover placement="bottom end" className="min-w-52">

@@ -115,8 +115,8 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
   const words = content.trim() ? content.trim().split(/\s+/).length : 0;
 
   return (
-    <aside className="flex h-full w-[560px] max-w-full flex-col border-l border-line bg-card shadow-[-12px_0_32px_rgba(27,27,31,0.06)]">
-      <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+    <aside className="flex h-full w-[560px] max-w-full flex-col border-l border-line bg-card shadow-[-12px_0_32px_rgba(27,27,31,0.06)] max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-dvh max-md:w-full max-md:border-0 max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]">
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 md:px-5 md:py-3">
         <Dropdown>
           <Button variant="ghost" size="sm" className="gap-1.5 px-2 text-xs text-ink-2">
             <Icon size={14} /> {KINDS[artifact.kind].label}
@@ -140,7 +140,7 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
           <a
             href={artifactDownloadUrl(artifact.id)}
             onClick={() => void flush()}
-            className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-wash hover:text-ink"
+            className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-wash hover:text-ink max-sm:hidden"
             download
           >
             <Download size={14} /> .md
@@ -153,9 +153,11 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
               <Dropdown.Menu
                 onAction={(k) => {
                   if (k === 'copy') void navigator.clipboard.writeText(content);
+                  if (k === 'download') void flush().then(() => window.open(artifactDownloadUrl(artifact.id)));
                   if (k === 'delete') onDelete(artifact);
                 }}
               >
+                <Dropdown.Item id="download" textValue={t('Скачать .md')} className="sm:hidden"><Label>{t('Скачать .md')}</Label></Dropdown.Item>
                 <Dropdown.Item id="copy" textValue={t('Скопировать markdown')}><Label>{t('Скопировать markdown')}</Label></Dropdown.Item>
                 <Separator />
                 <Dropdown.Item id="delete" textValue={t('Удалить')} variant="danger"><Label>{t('Удалить артефакт')}</Label></Dropdown.Item>
@@ -168,7 +170,7 @@ export function ArtifactEditor({ taskId, artifact, graph, onClose, onOpen, onDel
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <div className="flex flex-col gap-3 px-4 pt-4 md:px-5">
         <input
           value={title}
           onChange={(e) => {

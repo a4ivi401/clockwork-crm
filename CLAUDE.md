@@ -93,6 +93,10 @@ card grids, no gradients/emoji. Before editing via Pencil MCP, confirm the activ
 - i18n (`src/i18n`): keys are the Russian strings — wrap UI text in `t('…')` (placeholders `{name}`), add the key to
   `en.ts` + `uk.ts` (tsc fails on a missing one), plurals via `tn(n, 'project'|'task')`. Language lives in
   localStorage `cw.locale` and `users.locale`; changing it reloads the page, so `t()` at module level is fine.
+- Mobile (< `md`): top-bar nav moves to `BottomNav` (fixed tab bar + ⌘K «Поиск»), main gets bottom padding for it and
+  safe-area insets. Controls revealed by `group-hover` must also get a `pointer-coarse:` variant (touch has no hover);
+  touch targets ≥ 36px; fields are forced to 16px on coarse pointers (iOS focus zoom). The task page stacks
+  subtasks → graph (65dvh) and the artifact editor becomes a full-screen sheet. Check new screens at 375px width.
 - The task page (`features/task`, React Flow graph + CodeMirror editor) is lazy-loaded. Artifact text autosaves 1 s
   after the last edit (and on switch/close/⌘S).
 - Docker: the root `.dockerignore` keeps host `node_modules` out of the caddy build context — don't remove it.

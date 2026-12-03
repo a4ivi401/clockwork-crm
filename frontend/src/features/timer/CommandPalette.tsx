@@ -1,6 +1,6 @@
 import { Modal } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Folder, Search } from 'lucide-react';
+import { ArrowUpRight, FileText, Folder, Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, qs } from '../../api/client';
@@ -112,7 +112,7 @@ export function CommandPalette() {
 
   return (
     <Modal.Backdrop isOpen={paletteOpen} onOpenChange={setPaletteOpen} className="bg-ink/35">
-      <Modal.Container placement="top" className="pt-[14vh]">
+      <Modal.Container placement="top" className="px-2 pt-[max(12px,env(safe-area-inset-top))] sm:px-4 sm:pt-[14vh]">
         <Modal.Dialog aria-label={t('Быстрый переход')} className="w-full max-w-[600px] overflow-hidden rounded-[14px] p-0">
           <div className="flex items-center gap-3 border-b border-line px-[18px] py-4">
             <Search size={18} className="text-ink-3" />
@@ -124,9 +124,10 @@ export function CommandPalette() {
               placeholder={t('Подзадача, проект или артефакт…')}
               className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
             />
-            <kbd className="num rounded border border-line px-1.5 text-[11px] text-ink-3">esc</kbd>
+            <kbd className="num rounded border border-line px-1.5 text-[11px] text-ink-3 pointer-coarse:hidden">esc</kbd>
+            <button type="button" onClick={() => setPaletteOpen(false)} className="text-sm text-ink-2 pointer-fine:hidden">{t('Отмена')}</button>
           </div>
-          <div ref={listRef} role="listbox" className="flex max-h-[420px] flex-col gap-0.5 overflow-y-auto p-2">
+          <div ref={listRef} role="listbox" className="flex max-h-[min(420px,calc(100dvh-180px))] flex-col gap-0.5 overflow-y-auto p-2">
             {subs.length > 0 && (
               <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-ink-3">
                 {deferred ? t('ПОДЗАДАЧИ — ЗАПУСТИТЬ ТАЙМЕР') : t('НЕДАВНИЕ ПОДЗАДАЧИ')}
@@ -149,8 +150,19 @@ export function CommandPalette() {
                       <span className={`num text-xs ${isRunning(item.id) ? 'text-timer' : 'text-ink-3'}`}>
                         {clock(item.data.trackedSeconds)}
                       </span>
+                      <button
+                        type="button"
+                        aria-label={t('Открыть задачу')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          choose(item, true);
+                        }}
+                        className="-my-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-3 active:bg-line pointer-fine:hidden"
+                      >
+                        <ArrowUpRight size={16} />
+                      </button>
                       {items.indexOf(item) === active && (
-                        <span className="flex items-center gap-1.5 text-xs text-ink-2">
+                        <span className="flex items-center gap-1.5 text-xs text-ink-2 pointer-coarse:hidden">
                           {isRunning(item.id) ? t('Идёт сейчас') : t('Запустить')}
                           <kbd className="num rounded border border-line px-1.5 text-[11px] text-ink-3">↵</kbd>
                         </span>
@@ -184,7 +196,7 @@ export function CommandPalette() {
               </div>
             )}
           </div>
-          <div className="flex gap-4 border-t border-line bg-[#FAF9F7] px-4 py-2.5 text-xs text-ink-3">
+          <div className="flex gap-4 border-t border-line bg-[#FAF9F7] px-4 py-2.5 text-xs text-ink-3 pointer-coarse:hidden">
             <span><span className="num text-ink-2">↑↓</span> {t('выбрать')}</span>
             <span><span className="num text-ink-2">↵</span> {t('запустить таймер')}</span>
             <span><span className="num text-ink-2">⌘↵</span> {t('открыть задачу')}</span>

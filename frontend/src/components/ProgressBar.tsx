@@ -1,6 +1,6 @@
 interface Props {
   value: number; // 0..100
-  width?: number;
+  width?: number | string;
   height?: number;
 }
 
@@ -13,7 +13,7 @@ export function ProgressBar({ value, width = 180, height = 6 }: Props) {
       aria-valuemin={0}
       aria-valuemax={100}
       className="shrink-0 overflow-hidden rounded-full bg-wash"
-      style={{ width, height }}
+      style={{ width, maxWidth: '100%', height }}
     >
       <div
         className={`h-full rounded-full transition-[width] duration-300 ${done ? 'bg-ok' : 'bg-ink'}`}

@@ -92,11 +92,11 @@ export default function TaskPage() {
   };
 
   return (
-    <div className="-mx-6 -mt-8 -mb-16 flex h-[calc(100vh-65px)] lg:-mx-10">
+    <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 md:-mt-8 md:-mb-16 md:h-[calc(100dvh-65px)] md:flex-row lg:-mx-10">
       <SubtaskPanel task={task} projectName={project?.name} projectId={task.projectId} stageName={stage?.name} />
 
       <div
-        className="relative min-w-0 flex-1 bg-canvas"
+        className="relative h-[65dvh] min-h-[380px] min-w-0 shrink-0 bg-canvas md:flex-1 md:shrink max-md:border-b max-md:border-line md:h-auto"
         onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
         onDrop={(e) => {
           const f = e.dataTransfer.files[0];
@@ -108,7 +108,7 @@ export default function TaskPage() {
       >
         {visible && visible.artifacts.length === 0 ? (
           <EmptyState
-            className="pt-[18vh]"
+            className="px-4 pt-12 md:pt-[18vh]"
             icon={<Network size={20} />}
             title={t('Артефактов пока нет')}
             description={t('Сюда складываются документы и заметки по задаче: бриф, решения, ссылки. Их можно связывать между собой — получится карта знаний задачи.')}
@@ -186,7 +186,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
   };
 
   return (
-    <aside className="flex w-[340px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-card px-5 py-6">
+    <aside className="flex w-full shrink-0 flex-col gap-5 border-line bg-card px-4 py-5 max-md:border-b md:w-[340px] md:overflow-y-auto md:border-r md:px-5 md:py-6">
       <div className="flex flex-col gap-2">
         <div className="text-xs text-ink-3">
           <Link to={`/projects/${projectId}`} className="hover:text-ink-2">{projectName ?? t('Проект')}</Link>
@@ -211,7 +211,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
           <span className="text-xs text-ink-2">{t('Прогресс')}</span>
           <span className="num text-sm font-medium">{task.progress}%</span>
         </div>
-        <ProgressBar value={task.progress} width={268} />
+        <ProgressBar value={task.progress} width="100%" />
         <div className="flex items-baseline justify-between pt-1">
           <span className="text-xs text-ink-2">{t('Время по задаче')}</span>
           <span className={`num text-sm font-medium ${running ? 'text-timer' : ''}`}>
@@ -234,7 +234,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
         {subtasks.map((s) => {
           const live = isRunning(s.id);
           return (
-            <div key={s.id} className={`group flex items-center gap-2.5 rounded-lg px-2 py-2 ${live ? 'bg-timer-soft' : 'hover:bg-wash'}`}>
+            <div key={s.id} className={`group flex items-center gap-2.5 rounded-lg px-2 py-1.5 md:py-2 ${live ? 'bg-timer-soft' : 'hover:bg-wash'}`}>
               <CheckBox checked={s.isDone} onChange={(v) => void setDone(s.id, v)} label={t('Выполнено')} size={16} />
               <span className={`min-w-0 flex-1 truncate text-[13px] ${s.isDone ? 'text-ink-3 line-through' : ''}`}>
                 <InlineEdit value={s.title} onSave={(title) => work.updateSubtask.mutate({ id: s.id, title }, { onError: (e) => toastError(e) })} />
@@ -246,7 +246,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
                 type="button"
                 aria-label={live ? t('Остановить таймер') : t('Запустить таймер')}
                 onClick={() => void toggle(s.id)}
-                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${live ? 'bg-timer text-white' : 'border border-line text-ink-2 hover:border-ink hover:text-ink'}`}
+                className={`flex size-9 shrink-0 items-center justify-center rounded-full md:size-6 ${live ? 'bg-timer text-white' : 'border border-line text-ink-2 hover:border-ink hover:text-ink'}`}
               >
                 {live ? <Square size={9} fill="currentColor" /> : <Play size={10} fill="currentColor" className="ml-px" />}
               </button>
@@ -261,7 +261,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
                     onError: (e) => toastError(e),
                   })
                 }
-                className="hidden text-xs text-ink-3 group-hover:block hover:text-timer"
+                className="hidden text-xs text-ink-3 group-hover:block hover:text-timer pointer-coarse:flex pointer-coarse:size-8 pointer-coarse:items-center pointer-coarse:justify-center"
               >
                 ✕
               </button>

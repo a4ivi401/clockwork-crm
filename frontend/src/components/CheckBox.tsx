@@ -12,7 +12,7 @@ export function CheckBox({ checked, onChange, label, size = 18 }: { checked: boo
         e.stopPropagation();
         onChange(!checked);
       }}
-      className={`flex shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors ${
+      className={`relative flex shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors after:absolute after:-inset-2.5 after:content-[''] ${
         checked ? 'border-ok bg-ok text-white' : 'border-[#C9C6BE] bg-card hover:border-ink-2'
       }`}
       style={{ width: size, height: size }}

@@ -198,6 +198,8 @@ export const en = {
   'Подзадача, проект или артефакт…': 'Subtask, project or artifact…',
   'Подзадачи': 'Subtasks',
   'Подпись связи': 'Link label',
+  'Навигация': 'Navigation',
+  'Поиск': 'Search',
   'Поиск по проектам и клиентам': 'Search projects and clients',
   'Пока нет записей': 'No entries yet',
   'Показать всё': 'Fit view',
