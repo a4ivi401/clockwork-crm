@@ -17,7 +17,7 @@ import { NotFound } from '../layout/NotFound';
 import { DeleteProjectDialog } from '../projects/ProjectsPage';
 import { ProjectFormModal } from '../projects/ProjectFormModal';
 import { ManualEntryModal } from '../time/ManualEntryModal';
-import { ElapsedClock, useTimerContext } from '../timer/TimerProvider';
+import { ElapsedClock, TrackedClock, TrackedSnapshotProvider, useTimerContext } from '../timer/TimerProvider';
 import { useProjectMutations } from './useProjectMutations';
 import { t, tn } from '../../i18n';
 
@@ -26,7 +26,7 @@ let drag: Drag | null = null; // native DnD payloads are strings; keep the objec
 
 export function ProjectPage() {
   const { id = '' } = useParams();
-  const { data: tree, isPending, error } = useProject(id);
+  const { data: tree, isPending, error, dataUpdatedAt } = useProject(id);
   const hidden = useHiddenIds();
   const navigate = useNavigate();
   const removeProject = useDeleteProject();
@@ -70,7 +70,7 @@ export function ProjectPage() {
     });
 
   return (
-    <>
+    <TrackedSnapshotProvider at={dataUpdatedAt}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="text-[13px] text-ink-3">
@@ -135,7 +135,7 @@ export function ProjectPage() {
         }
       />
       <ManualEntryModal isOpen={!!manual} onOpenChange={(o) => !o && setManual(null)} projectId={view.id} subtaskId={manual?.subtaskId} />
-    </>
+    </TrackedSnapshotProvider>
   );
 }
 
@@ -339,7 +339,7 @@ function TaskRow({
         </span>
         <span className="max-sm:hidden"><ProgressBar value={task.progress} width={72} height={4} /></span>
         <span className={`num shrink-0 text-right text-[13px] sm:w-20 ${running ? 'text-timer' : 'text-ink-2'}`}>
-          {running && entry ? <ElapsedClock startedAt={entry.startedAt} base={task.trackedSeconds - liveSeconds(entry.startedAt)} /> : clock(task.trackedSeconds)}
+          {running && entry ? <TrackedClock startedAt={entry.startedAt} trackedSeconds={task.trackedSeconds} /> : clock(task.trackedSeconds)}
         </span>
         <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <Dropdown>
@@ -419,10 +419,8 @@ function TaskRow({
 function LiveTotal({ seconds, active }: { seconds: number; active: boolean }) {
   const { entry } = useTimerContext();
   if (!active || !entry) return <>{clock(seconds)}</>;
-  return <ElapsedClock startedAt={entry.startedAt} base={seconds - liveSeconds(entry.startedAt)} />;
+  return <TrackedClock startedAt={entry.startedAt} trackedSeconds={seconds} />;
 }
-
-const liveSeconds = (startedAt: string) => Math.max(0, (Date.now() - new Date(startedAt).getTime()) / 1000);
 
 function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: Subtask; m: ReturnType<typeof useProjectMutations>; onManual: (id: string) => void }) {
   const { entry, isRunning, toggle } = useTimerContext();
@@ -493,7 +491,7 @@ function SubtaskRow({ task, subtask, m, onManual }: { task: TaskNode; subtask: S
       </Dropdown>
       <span className={`num shrink-0 text-right text-[13px] sm:w-16 ${running ? 'font-medium text-timer' : 'text-ink-3'}`}>
         {running && entry ? (
-          <ElapsedClock startedAt={entry.startedAt} base={subtask.trackedSeconds - liveSeconds(entry.startedAt)} />
+          <TrackedClock startedAt={entry.startedAt} trackedSeconds={subtask.trackedSeconds} />
         ) : (
           clock(subtask.trackedSeconds)
         )}

@@ -18,7 +18,7 @@ import { clock } from '../../lib/format';
 import { taskProgress } from '../../lib/progress';
 import { deleteWithUndo, useHiddenIds } from '../../lib/undoableDelete';
 import { NotFound } from '../layout/NotFound';
-import { ElapsedClock, useTimerContext } from '../timer/TimerProvider';
+import { TrackedClock, TrackedSnapshotProvider, useTimerContext } from '../timer/TimerProvider';
 import { ArtifactEditor } from './ArtifactEditor';
 import { ArtifactGraph } from './ArtifactGraph';
 import { isTextImport, titleFromFileName, titleFromMarkdown } from './artifactKinds';
@@ -28,7 +28,7 @@ import { t } from '../../i18n';
 export default function TaskPage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const { data: task, error, isPending } = useTask(id);
+  const { data: task, error, isPending, dataUpdatedAt } = useTask(id);
   const { data: project } = useProject(task?.projectId);
   const { data: graph } = useGraph(id);
   const hidden = useHiddenIds();
@@ -117,7 +117,9 @@ export default function TaskPage() {
 
   return (
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 md:-mt-8 md:-mb-16 md:h-[calc(100dvh-65px)] md:flex-row lg:-mx-10">
-      <SubtaskPanel task={task} projectName={project?.name} projectId={task.projectId} stageName={stage?.name} />
+      <TrackedSnapshotProvider at={dataUpdatedAt}>
+        <SubtaskPanel task={task} projectName={project?.name} projectId={task.projectId} stageName={stage?.name} />
+      </TrackedSnapshotProvider>
 
       <div
         className="relative h-[65dvh] min-h-[380px] min-w-0 shrink-0 bg-canvas md:flex-1 md:shrink max-md:border-b max-md:border-line md:h-auto"
@@ -249,7 +251,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
           <span className="text-xs text-ink-2">{t('Время по задаче')}</span>
           <span className={`num text-sm font-medium ${running ? 'text-timer' : ''}`}>
             {running && entry ? (
-              <ElapsedClock startedAt={entry.startedAt} base={task.trackedSeconds - Math.max(0, (Date.now() - new Date(entry.startedAt).getTime()) / 1000)} />
+              <TrackedClock startedAt={entry.startedAt} trackedSeconds={task.trackedSeconds} />
             ) : (
               clock(task.trackedSeconds)
             )}
@@ -273,7 +275,7 @@ function SubtaskPanel({ task, projectName, projectId, stageName }: { task: TaskD
                 <InlineEdit value={s.title} onSave={(title) => work.updateSubtask.mutate({ id: s.id, title }, { onError: (e) => toastError(e) })} />
               </span>
               <span className={`num text-xs ${live ? 'font-medium text-timer' : 'text-ink-3'}`}>
-                {live && entry ? <ElapsedClock startedAt={entry.startedAt} base={s.trackedSeconds - Math.max(0, (Date.now() - new Date(entry.startedAt).getTime()) / 1000)} /> : clock(s.trackedSeconds)}
+                {live && entry ? <TrackedClock startedAt={entry.startedAt} trackedSeconds={s.trackedSeconds} /> : clock(s.trackedSeconds)}
               </span>
               <button
                 type="button"

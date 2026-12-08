@@ -117,6 +117,48 @@ export function ElapsedClock({ startedAt, base = 0, className }: { startedAt: st
   return <span className={className}>{clock(base + elapsed)}</span>;
 }
 
+/**
+ * Moment the tracked-seconds snapshot currently on screen was received (`dataUpdatedAt` of the
+ * query that produced it). Server totals include the running entry, so the live value must be
+ * derived from when the total was measured — deriving it from render time resets the counter on
+ * every re-render.
+ */
+const TrackedSnapshot = createContext<number | null>(null);
+
+export function TrackedSnapshotProvider({ at, children }: { at: number; children: ReactNode }) {
+  return <TrackedSnapshot value={at}>{children}</TrackedSnapshot>;
+}
+
+/**
+ * Total tracked seconds (closed + running) advanced live from a server snapshot taken at `asOf`.
+ *
+ * The snapshot already counts the running entry up to `asOf`, so we only add the time elapsed
+ * since then. That makes the value deterministic — it depends on the snapshot and the shared
+ * clock, not on render time — so remounts, re-renders, refetches and hidden tabs converge on the
+ * same number instead of resetting or double-counting.
+ */
+export function useTrackedSeconds(startedAt: string | null | undefined, trackedSeconds: number): number {
+  const asOf = use(TrackedSnapshot);
+  const now = useNow(!!startedAt);
+  if (!startedAt) return trackedSeconds;
+  // If the snapshot predates the timer start it does not contain the running entry yet.
+  const since = Math.max(asOf ?? now, new Date(startedAt).getTime());
+  return trackedSeconds + Math.max(0, now - since) / 1000;
+}
+
+/** Renders a tracked total that keeps advancing while `startedAt` belongs to it. */
+export function TrackedClock({
+  startedAt,
+  trackedSeconds,
+  className,
+}: {
+  startedAt: string;
+  trackedSeconds: number;
+  className?: string;
+}) {
+  return <span className={className}>{clock(useTrackedSeconds(startedAt, trackedSeconds))}</span>;
+}
+
 function TimerDocumentTitle({ entry }: { entry: TimeEntry | null }) {
   const elapsed = useElapsed(entry?.startedAt);
   useEffect(() => {
