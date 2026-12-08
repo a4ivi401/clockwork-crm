@@ -12,25 +12,41 @@ interface Props {
   className?: string;
 }
 
-/** "+ Подзадача" that becomes an inline input. Enter — add, Esc — cancel. */
+/**
+ * "+ Подзадача" that becomes an inline input. Enter — add, Esc — cancel.
+ *
+ * Only one such field can be active at a time: focusing another one (or clicking anywhere else
+ * on the page) blurs this input, which closes it. After Enter the input stays focused and empty,
+ * so several items can be typed in a row.
+ */
 export function InlineAdd({ label, placeholder, onAdd, keepOpen = true, leading, className = '' }: Props) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
+  const busy = useRef(false);
   const ref = useRef<HTMLInputElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    setValue('');
+  };
 
   const submit = async () => {
     const title = value.trim();
-    if (!title || busy) return;
-    setBusy(true);
+    if (!title || busy.current) return;
+    busy.current = true;
+    // Clear immediately so the next item can be typed without waiting for the request.
+    setValue('');
+    ref.current?.focus();
     try {
       await onAdd(title);
-      setValue('');
-      if (keepOpen) ref.current?.focus();
-      else setOpen(false);
+    } catch {
+      // Adding failed (the caller already showed the error): put the text back.
+      setValue((v) => (v.trim() ? v : title));
+      return;
     } finally {
-      setBusy(false);
+      busy.current = false;
     }
+    if (!keepOpen) close();
   };
 
   if (!open) {
@@ -52,21 +68,19 @@ export function InlineAdd({ label, placeholder, onAdd, keepOpen = true, leading,
         ref={ref}
         autoFocus
         value={value}
-        disabled={busy}
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
-        onBlur={() => !value.trim() && setOpen(false)}
+        onBlur={close}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') void submit();
-          if (e.key === 'Escape') {
-            setValue('');
-            setOpen(false);
-          }
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submit();
+          if (e.key === 'Escape') close();
         }}
         maxLength={300}
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-3"
       />
-      <span className="hidden text-xs text-ink-3 sm:inline">{t('Enter — добавить · Esc — отмена')}</span>
+      <span onMouseDown={(e) => e.preventDefault()} className="hidden text-xs text-ink-3 sm:inline">
+        {t('Enter — добавить · Esc — отмена')}
+      </span>
     </div>
   );
 }
