@@ -182,3 +182,34 @@ export interface ExportRecord {
   language: Locale;
   createdAt: string;
 }
+
+export type McpScope = 'read' | 'time:write' | 'time:delete' | 'reports:write' | 'work:write';
+
+export interface OAuthRequestInfo {
+  clientName: string;
+  redirectHost: string;
+  requestedScopes: McpScope[];
+}
+
+export interface McpToken {
+  id: string;
+  userId: string;
+  name: string;
+  tokenPrefix: string;
+  scopes: McpScope[];
+  expiresAt: string | null;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateMcpTokenRequest {
+  name: string;
+  scopes: McpScope[];
+  expiresInDays?: number | null;
+}
+
+export interface CreateMcpTokenResponse {
+  token: McpToken;
+  plainToken: string;
+}

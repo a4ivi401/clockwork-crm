@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { api, qs } from './client';
 import { keys } from './keys';
 import type {
-  Artifact, ArtifactKind, ArtifactLink, ExportDefaults, ExportRecord, ExportRequest, Project,
-  ProjectSummary, ProjectTree, ReportSnapshot, Subtask, Task, TaskDetails, TimeEntry, User,
+  Artifact, ArtifactKind, ArtifactLink, CreateMcpTokenRequest, CreateMcpTokenResponse, ExportDefaults, ExportRecord,
+  ExportRequest, McpToken, Project, ProjectSummary, ProjectTree, ReportSnapshot, Subtask, Task, TaskDetails,
+  TimeEntry, User,
 } from './types';
 
 /** Anything that changes hours/progress must refresh every view that aggregates them. */
@@ -347,3 +348,28 @@ export const exportDownloadUrl = (id: string) => `/api/exports/${id}/download`;
 export const artifactDownloadUrl = (id: string) => `/api/artifacts/${id}/download`;
 /** Inline (previewable types) or, with `download`, always as an attachment. */
 export const artifactFileUrl = (id: string, download = false) => `/api/artifacts/${id}/file${download ? '?download' : ''}`;
+
+// ---------- MCP tokens ----------
+
+export function useMcpTokens() {
+  return useQuery({ queryKey: keys.mcpTokens, queryFn: () => api.get<McpToken[]>('/mcp-tokens') });
+}
+
+export function useMcpTokenActions() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: keys.mcpTokens });
+  return {
+    create: useMutation({
+      mutationFn: (v: CreateMcpTokenRequest) => api.post<CreateMcpTokenResponse>('/mcp-tokens', v),
+      onSuccess: done,
+    }),
+    revoke: useMutation({
+      mutationFn: (id: string) => api.post<McpToken>(`/mcp-tokens/${id}/revoke`),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => api.delete(`/mcp-tokens/${id}`),
+      onSuccess: done,
+    }),
+  };
+}

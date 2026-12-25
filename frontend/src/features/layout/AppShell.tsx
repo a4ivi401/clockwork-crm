@@ -22,7 +22,8 @@ export function AppShell() {
       onUnauthorized(() => {
         qc.clear();
         qc.setQueryData(keys.me, null);
-        navigate('/login', { replace: true });
+        // Remember where the user was heading (deep links, the OAuth consent page) to return after sign-in.
+        navigate('/login', { replace: true, state: { from: window.location.pathname + window.location.search } });
       }),
     [qc, navigate],
   );

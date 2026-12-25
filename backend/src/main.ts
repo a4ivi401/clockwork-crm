@@ -4,11 +4,14 @@ import { Container } from './app/Container.js';
 import { Config } from './config/Config.js';
 import { Migrator } from './core/db/Migrator.js';
 
-const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
+const logger = pino({
+  level: process.env.LOG_LEVEL ?? 'info',
+  redact: ['req.headers.authorization', 'req.headers.cookie'],
+});
 
 async function main(): Promise<void> {
   const config = Config.fromEnv();
-  const container = new Container(config);
+  const container = new Container(config, logger);
   await new Migrator(container.db).run((m) => logger.info(m));
 
   // Files of artifacts deleted together with their task/project are cleaned up here (rows cascade, files don't).
@@ -26,7 +29,11 @@ async function main(): Promise<void> {
 
   const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
-    server.close(() => container.db.close().finally(() => process.exit(0)));
+    // Open MCP streams would keep server.close() waiting, so they are ended first.
+    void container.mcpController
+      .close()
+      .catch((err) => logger.warn({ err }, 'mcp shutdown failed'))
+      .then(() => server.close(() => container.db.close().finally(() => process.exit(0))));
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));

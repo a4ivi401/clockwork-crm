@@ -29,6 +29,12 @@
 		-Server
 	}
 
+	# OAuth discovery for the MCP connector lives at the site root.
+	@oauth path /.well-known/oauth-protected-resource* /.well-known/oauth-authorization-server
+	handle @oauth {
+		reverse_proxy backend:3000
+	}
+
 	handle /api/* {
 		reverse_proxy backend:3000 {
 			# The backend trusts one proxy hop: hand it exactly the resolved visitor IP.

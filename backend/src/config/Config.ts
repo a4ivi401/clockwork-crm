@@ -9,6 +9,8 @@ const EnvSchema = z.object({
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().int().positive().max(2048).default(50),
   APP_TIMEZONE: z.string().default('Europe/Kyiv'),
+  // Needed when the proxy chain does not forward the real scheme/host (used in OAuth discovery).
+  PUBLIC_URL: z.preprocess((v) => v || undefined, z.url().optional()),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('false')
@@ -27,6 +29,7 @@ export class Config {
   readonly maxUploadBytes: number;
   readonly timezone: string;
   readonly cookieSecure: boolean;
+  readonly publicUrl: string | undefined;
 
   private constructor(env: z.infer<typeof EnvSchema>) {
     this.env = env.NODE_ENV;
@@ -38,6 +41,7 @@ export class Config {
     this.maxUploadBytes = env.MAX_UPLOAD_MB * 1024 * 1024;
     this.timezone = env.APP_TIMEZONE;
     this.cookieSecure = env.COOKIE_SECURE;
+    this.publicUrl = env.PUBLIC_URL;
     Object.freeze(this);
   }
 

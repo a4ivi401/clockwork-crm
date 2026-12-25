@@ -1,7 +1,7 @@
 import type { AccessGuard } from '../../core/db/AccessGuard.js';
 import type { Database } from '../../core/db/Database.js';
 import { ConflictError, ValidationError } from '../../core/errors/AppError.js';
-import type { TimeEntry, TimeEntryFilter, TimeEntryRepository } from './TimeEntryRepository.js';
+import type { TimeEntry, TimeEntryFilter, TimeEntryRepository, TimeEntrySummary } from './TimeEntryRepository.js';
 
 export interface ManualEntryInput {
   subtaskId: string;
@@ -27,13 +27,28 @@ export class TimerService {
   }
 
   async start(userId: string, subtaskId: string, note = ''): Promise<TimeEntry> {
+    const { started } = await this.startWithPrev(userId, subtaskId, note);
+    return started;
+  }
+
+  /** Atomically stops the previous running timer (if any) and starts a new one. */
+  async startWithPrev(
+    userId: string,
+    subtaskId: string,
+    note = '',
+  ): Promise<{ started: TimeEntry; stopped: TimeEntry | null }> {
     await this.guard.assert('subtask', subtaskId, userId);
     const now = this.clock();
-    const id = await this.db.transaction(async (tx) => {
-      await this.entries.stopRunning(tx, userId, now);
-      return this.entries.insert(tx, { userId, subtaskId, startedAt: now, endedAt: null, note });
+    const { startedId, stoppedId } = await this.db.transaction(async (tx) => {
+      const prevId = await this.entries.stopRunning(tx, userId, now);
+      const nextId = await this.entries.insert(tx, { userId, subtaskId, startedAt: now, endedAt: null, note });
+      return { startedId: nextId, stoppedId: prevId };
     });
-    return (await this.entries.findById(id))!;
+    const [started, stopped] = await Promise.all([
+      this.entries.findById(startedId),
+      stoppedId ? this.entries.findById(stoppedId) : Promise.resolve(null),
+    ]);
+    return { started: started!, stopped };
   }
 
   async stop(userId: string): Promise<TimeEntry | null> {
@@ -43,6 +58,14 @@ export class TimerService {
 
   list(userId: string, filter: TimeEntryFilter): Promise<TimeEntry[]> {
     return this.entries.list(userId, filter);
+  }
+
+  summarize(userId: string, filter: Omit<TimeEntryFilter, 'limit'>): Promise<TimeEntrySummary> {
+    return this.entries.summarize(userId, filter);
+  }
+
+  findOverlappingIds(userId: string, startedAt: Date, endedAt: Date, excludeId: string): Promise<string[]> {
+    return this.entries.findOverlappingIds(userId, startedAt, endedAt, excludeId);
   }
 
   async addManual(userId: string, input: ManualEntryInput): Promise<TimeEntry> {

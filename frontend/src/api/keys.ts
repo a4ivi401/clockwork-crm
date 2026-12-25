@@ -12,4 +12,5 @@ export const keys = {
   exportsAll: ['exports'] as const,
   exportDefaults: (projectId: string) => ['export-defaults', projectId] as const,
   rate: (date: string) => ['rate', date] as const,
+  mcpTokens: ['mcp-tokens'] as const,
 };
