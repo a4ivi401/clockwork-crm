@@ -17,8 +17,12 @@ export const MESSAGES = {
     en: 'Too many failed sign-in attempts. Try again later',
   },
   'auth.wrongCurrentPassword': { ru: 'Текущий пароль неверен', uk: 'Поточний пароль невірний', en: 'Current password is incorrect' },
+  'auth.invalidToken': { ru: 'Недействительный или отозванный токен', uk: 'Недійсний або відкликаний токен', en: 'Invalid or revoked token' },
+  'auth.insufficientScope': { ru: 'Недостаточно прав у токена', uk: 'Недостатньо прав у токена', en: 'Token lacks required scope' },
 
+  'oauth.invalidRequest': { ru: 'Некорректный запрос на подключение. Начните подключение заново в Claude', uk: 'Некоректний запит на підключення. Почніть підключення заново в Claude', en: 'Invalid connection request. Start connecting again from Claude' },
   'validation.invalidData': { ru: 'Некорректные данные', uk: 'Некоректні дані', en: 'Invalid data' },
+  'validation.emptyPatch': { ru: 'Передайте хотя бы одно поле для обновления', uk: 'Передайте щонайменше одне поле для оновлення', en: 'Provide at least one field to update' },
   'validation.invalidParam': { ru: 'Некорректный параметр {name}', uk: 'Некоректний параметр {name}', en: 'Invalid parameter {name}' },
   'validation.invalidId': { ru: 'Некорректный идентификатор', uk: 'Некоректний ідентифікатор', en: 'Invalid identifier' },
   'validation.imageType': { ru: 'Допустимы только PNG, JPEG или WebP', uk: 'Дозволені лише PNG, JPEG або WebP', en: 'Only PNG, JPEG or WebP are allowed' },
@@ -34,6 +38,7 @@ export const MESSAGES = {
   'notFound.artifactLink': { ru: 'Связь не найдена', uk: 'Зв’язок не знайдено', en: 'Link not found' },
   'notFound.timeEntry': { ru: 'Запись времени не найдена', uk: 'Запис часу не знайдено', en: 'Time entry not found' },
   'notFound.export': { ru: 'Отчёт не найден', uk: 'Звіт не знайдено', en: 'Report not found' },
+  'notFound.apiToken': { ru: 'Токен не найден', uk: 'Токен не знайдено', en: 'Token not found' },
   'notFound.user': { ru: 'Пользователь не найден', uk: 'Користувача не знайдено', en: 'User not found' },
 
   'http.conflict': { ru: 'Конфликт данных, обновите страницу', uk: 'Конфлікт даних, оновіть сторінку', en: 'Data conflict, please reload the page' },
@@ -46,6 +51,7 @@ export const MESSAGES = {
     uk: 'Пов’язувати можна лише артефакти однієї задачі',
     en: 'Only artifacts of the same task can be linked',
   },
+  'subtask.moveOtherProject': { ru: 'Подзадачу нельзя перенести в другой проект', uk: 'Підзадачу не можна перенести в інший проєкт', en: 'A subtask cannot be moved to another project' },
   'task.moveOtherProject': {
     ru: 'Задачу можно перенести только в этап того же проекта',
     uk: 'Задачу можна перенести лише в етап того ж проєкту',
@@ -57,6 +63,7 @@ export const MESSAGES = {
   'time.endBeforeStart': { ru: 'Окончание должно быть позже начала', uk: 'Кінець має бути пізніше за початок', en: 'End must be after start' },
   'time.tooLong': { ru: 'Одна запись не может быть длиннее 24 часов', uk: 'Один запис не може бути довшим за 24 години', en: 'A single entry cannot exceed 24 hours' },
   'time.endInFuture': { ru: 'Окончание не может быть в будущем', uk: 'Кінець не може бути в майбутньому', en: 'End cannot be in the future' },
+  'time.periodOrder': { ru: 'Начало периода должно быть раньше конца', uk: 'Початок періоду має бути раніше за кінець', en: 'Period start must be before its end' },
 
   'export.periodOrder': { ru: 'Начало периода позже конца', uk: 'Початок періоду пізніше за кінець', en: 'Period start is after its end' },
   'export.empty': {

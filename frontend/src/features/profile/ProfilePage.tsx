@@ -1,7 +1,9 @@
 import { Avatar, Button, Input, Label, TextArea, TextField, toast } from '@heroui/react';
-import { Camera } from 'lucide-react';
+import { Camera, KeyRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useAvatar, useChangePassword, useMe, useUpdateProfile } from '../../api/hooks';
+import { useNavigate } from 'react-router';
+import { useAvatar, useChangePassword, useMcpTokens, useMe, useUpdateProfile } from '../../api/hooks';
+import { tokenStatus } from '../mcp/scopes';
 import { errorMessage, toastError } from '../../lib/errors';
 import { initials, parseNumber } from '../../lib/format';
 import { PageHeader } from '../layout/AppShell';
@@ -122,9 +124,34 @@ export function ProfilePage() {
           />
         </Card>
 
+        <McpCard />
+
         <PasswordCard />
       </div>
     </div>
+  );
+}
+
+function McpCard() {
+  const { data: tokens = [] } = useMcpTokens();
+  const navigate = useNavigate();
+  const activeCount = tokens.filter((tk) => tokenStatus(tk) === 'active').length;
+
+  return (
+    <Card
+      title={t('MCP-подключения')}
+      description={t('Персональные токены для подключения Claude Desktop, Cursor и других ИИ-ассистентов.')}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm text-ink-2">
+          <KeyRound size={16} className="text-ink-3" />
+          <span>{t('Активных токенов: {n}', { n: activeCount })}</span>
+        </div>
+        <Button variant="secondary" onPress={() => navigate('/mcp')}>
+          {t('Настроить MCP')}
+        </Button>
+      </div>
+    </Card>
   );
 }
 

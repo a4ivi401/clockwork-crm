@@ -58,11 +58,15 @@ export function TopBar() {
               <Dropdown.Menu
                 onAction={(key) => {
                   if (key === 'profile') navigate('/profile');
+                  if (key === 'mcp') navigate('/mcp');
                   if (key === 'logout') logout.mutate(undefined, { onSettled: () => navigate('/login') });
                 }}
               >
                 <Dropdown.Item id="profile" textValue={t('Профиль')}>
                   <Label>{t('Профиль')}</Label>
+                </Dropdown.Item>
+                <Dropdown.Item id="mcp" textValue={t('MCP-подключения')}>
+                  <Label>{t('MCP-подключения')}</Label>
                 </Dropdown.Item>
                 <Dropdown.Item id="logout" textValue={t('Выйти')} variant="danger">
                   <Label>{t('Выйти')}</Label>

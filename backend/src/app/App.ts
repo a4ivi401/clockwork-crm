@@ -31,6 +31,8 @@ export class App {
     app.use(express.json({ limit: '2mb' }));
     app.use(cookieParser());
 
+    app.use(this.container.oauthController.discovery());
+
     const api = express.Router();
     api.get('/health', (_req, res) => {
       this.container.db.query('SELECT 1').then(
@@ -42,6 +44,11 @@ export class App {
     for (const [path, controller] of Object.entries(this.container.publicControllers)) {
       api.use(path, controller.build());
     }
+
+    // MCP uses Bearer PAT auth rather than the browser cw_session cookie.
+    api.use('/mcp', this.container.mcpController.build());
+
+    api.use('/oauth', this.container.oauthController.build());
 
     api.use(this.container.authMiddleware.handler);
     // Only avatars are public to signed-in users; artifact files go through ArtifactController's ownership check.

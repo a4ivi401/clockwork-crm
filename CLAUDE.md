@@ -68,6 +68,14 @@ Rules that are easy to break:
   start and every 6 h (only files older than 1 h). The SPA previews PDFs via a `blob:` URL because Caddy sends
   `X-Frame-Options: DENY`.
 - `GET /api/search?q=` powers ⌘K (subtasks — recent first when q is empty — plus projects and artifacts).
+- MCP (`modules/mcp`): `/api/mcp` is mounted before the cookie auth and authenticates personal access tokens
+  (`cw_pat_…`, stored as sha256; managed at `/api/mcp-tokens`, the `/mcp` page and `cli/token.ts`). Tools are
+  registered per scope in `tools/*.ts`, call the same services as REST and wrap bodies in `run()` (`createRunner`),
+  which hides unexpected errors from the client and logs them. Keep tool lists in `frontend/src/features/mcp/scopes.ts`
+  in sync. Tests: `npm test`; `TEST_DATABASE_URL=… npm run test:integration` (use a separate database).
+- OAuth for Claude connectors (`modules/oauth`): discovery at `/.well-known/oauth-*` (proxied by Caddy and Vite),
+  anonymous registration + token endpoint under `/api/oauth`, consent page `/oauth/authorize` in the SPA (cookie auth).
+  A grant is an `api_tokens` row, so revoking works the same. Redirect URIs are limited to Claude (`redirectUris.ts`).
 - UAH rate comes from the NBU API (`NbuExchangeRateProvider`) and is overridable per export.
 - Auth: bcrypt + JWT in an httpOnly cookie `cw_session`. Brute-force protection is `LoginThrottle` (table
   `login_throttle`, survives restarts): 15 failures per login or per IP → 15-min lock, each further failure re-locks;

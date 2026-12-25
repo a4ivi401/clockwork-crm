@@ -12,6 +12,8 @@ import { TimePage } from './features/time/TimePage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { NewReportPage } from './features/reports/NewReportPage';
 import { ProfilePage } from './features/profile/ProfilePage';
+import { ConsentPage } from './features/mcp/ConsentPage';
+import { McpPage } from './features/mcp/McpPage';
 import { NotFound } from './features/layout/NotFound';
 
 // Task page pulls in the graph + editor bundles; load it on demand.
@@ -46,6 +48,8 @@ const router = createBrowserRouter([
       { path: 'reports', element: <ReportsPage /> },
       { path: 'reports/new', element: <NewReportPage /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'mcp', element: <McpPage /> },
+      { path: 'oauth/authorize', element: <ConsentPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

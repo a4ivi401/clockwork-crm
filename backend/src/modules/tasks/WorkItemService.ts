@@ -92,13 +92,23 @@ export class WorkItemService {
     patch: Partial<Pick<Subtask, 'title' | 'isDone' | 'position' | 'taskId'>>,
   ): Promise<Subtask> {
     await this.guard.assert('subtask', id, userId);
-    if (patch.taskId) await this.guard.assert('task', patch.taskId, userId);
+    if (patch.taskId) {
+      await this.guard.assert('task', patch.taskId, userId);
+      await this.assertSameProjectTask(id, patch.taskId);
+    }
     return (await this.tasks.updateSubtask(id, patch))!;
   }
 
   async deleteSubtask(userId: string, id: string): Promise<void> {
     await this.guard.assert('subtask', id, userId);
     await this.tasks.deleteSubtask(id);
+  }
+
+  /** Subtasks carry tracked time, so moving one to another project would rewrite both projects' reports. */
+  private async assertSameProjectTask(subtaskId: string, targetTaskId: string): Promise<void> {
+    const subtask = (await this.tasks.findSubtask(subtaskId))!;
+    const [from, to] = await Promise.all([this.tasks.projectIdOf(subtask.taskId), this.tasks.projectIdOf(targetTaskId)]);
+    if (from !== to) throw new ValidationError('subtask.moveOtherProject');
   }
 
   /** Tasks may move between stages, but only within their own project. */

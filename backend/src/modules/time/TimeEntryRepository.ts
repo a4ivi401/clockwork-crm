@@ -29,10 +29,31 @@ export interface TimeEntryFilter {
   taskId?: string;
   from?: Date;
   to?: Date;
+  limit?: number;
+}
+
+export interface TimeEntrySummary {
+  count: number;
+  totalSeconds: number;
+  hasRunning: boolean;
 }
 
 export class TimeEntryRepository {
   constructor(private readonly db: Database) {}
+
+  private buildWhere(userId: string, filter: Omit<TimeEntryFilter, 'limit'>): { sql: string; values: unknown[] } {
+    const where = ['e.user_id = $1'];
+    const values: unknown[] = [userId];
+    const add = (sql: string, value: unknown) => {
+      values.push(value);
+      where.push(sql.replace('?', `$${values.length}`));
+    };
+    if (filter.projectId) add('p.id = ?', filter.projectId);
+    if (filter.taskId) add('t.id = ?', filter.taskId);
+    if (filter.from) add('e.started_at >= ?', filter.from);
+    if (filter.to) add('e.started_at < ?', filter.to);
+    return { sql: where.join(' AND '), values };
+  }
 
   async findById(id: string): Promise<TimeEntry | null> {
     const [row] = await this.db.query<TimeEntry>(`SELECT ${SELECT} ${FROM} WHERE e.id = $1`, [id]);
@@ -48,20 +69,37 @@ export class TimeEntryRepository {
   }
 
   list(userId: string, filter: TimeEntryFilter): Promise<TimeEntry[]> {
-    const where = ['e.user_id = $1'];
-    const values: unknown[] = [userId];
-    const add = (sql: string, value: unknown) => {
-      values.push(value);
-      where.push(sql.replace('?', `$${values.length}`));
-    };
-    if (filter.projectId) add('p.id = ?', filter.projectId);
-    if (filter.taskId) add('t.id = ?', filter.taskId);
-    if (filter.from) add('e.started_at >= ?', filter.from);
-    if (filter.to) add('e.started_at < ?', filter.to);
+    const where = this.buildWhere(userId, filter);
+    const limit = filter.limit ?? 1000;
     return this.db.query<TimeEntry>(
-      `SELECT ${SELECT} ${FROM} WHERE ${where.join(' AND ')} ORDER BY e.started_at DESC LIMIT 1000`,
-      values,
+      `SELECT ${SELECT} ${FROM} WHERE ${where.sql} ORDER BY e.started_at DESC LIMIT $${where.values.length + 1}`,
+      [...where.values, limit],
     );
+  }
+
+  async summarize(userId: string, filter: Omit<TimeEntryFilter, 'limit'>): Promise<TimeEntrySummary> {
+    const where = this.buildWhere(userId, filter);
+    const [row] = await this.db.query<TimeEntrySummary>(
+      `SELECT COUNT(*)::int AS count,
+              COALESCE(SUM(EXTRACT(EPOCH FROM (COALESCE(e.ended_at, now()) - e.started_at))), 0)::float8 AS "totalSeconds",
+              COALESCE(BOOL_OR(e.ended_at IS NULL), false) AS "hasRunning"
+       ${FROM} WHERE ${where.sql}`,
+      where.values,
+    );
+    return row!;
+  }
+
+  async findOverlappingIds(userId: string, startedAt: Date, endedAt: Date, excludeId: string): Promise<string[]> {
+    const rows = await this.db.query<{ id: string }>(
+      `SELECT id FROM time_entries
+       WHERE user_id = $1 AND id <> $2
+         AND started_at < $4::timestamptz
+         AND COALESCE(ended_at, now()) > $3::timestamptz
+       ORDER BY started_at DESC
+       LIMIT 50`,
+      [userId, excludeId, startedAt, endedAt],
+    );
+    return rows.map((r) => r.id);
   }
 
   async stopRunning(tx: Queryable, userId: string, at: Date): Promise<string | null> {

@@ -23,6 +23,10 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       res.status(409).json({ error: { code: 'CONFLICT', message: translate('http.conflict', locale) } });
       return;
     }
+    if (err?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: translate('validation.invalidData', locale) } });
+      return;
+    }
     if (err?.type === 'entity.too.large' || err?.code === 'LIMIT_FILE_SIZE') {
       res.status(413).json({ error: { code: 'TOO_LARGE', message: translate('http.tooLarge', locale) } });
       return;
