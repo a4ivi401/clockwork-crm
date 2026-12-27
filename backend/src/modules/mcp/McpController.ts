@@ -53,7 +53,7 @@ export class McpController {
           res.setHeader('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
           next(err);
         },
-      );
+      ).catch(next); // publicUrl may refuse the host
     });
 
     this.router.all('/', (req, res, next) => {

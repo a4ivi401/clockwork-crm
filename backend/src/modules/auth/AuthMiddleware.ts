@@ -10,8 +10,9 @@ export class AuthMiddleware {
   readonly handler: RequestHandler = (req, _res, next) => {
     this.auth
       .authenticate(req.cookies?.[SESSION_COOKIE])
-      .then((userId) => {
+      .then(({ userId, sessionId }) => {
         (req as AuthedRequest).userId = userId;
+        (req as AuthedRequest).sessionId = sessionId;
         next();
       }, next);
   };

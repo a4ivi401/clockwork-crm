@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { BaseController } from '../../core/http/BaseController.js';
+import { clientIp } from '../../core/http/clientIp.js';
+import { RateLimiter } from '../../core/http/RateLimiter.js';
 import { SESSION_COOKIE } from './AuthMiddleware.js';
 import { TooManyAttemptsError } from './LoginThrottle.js';
 import type { AuthService } from './AuthService.js';
@@ -11,6 +13,9 @@ const LoginSchema = z.object({
 });
 
 export class AuthController extends BaseController {
+  /** Caps bcrypt work per address regardless of the outcome; the failure lockout is LoginThrottle. */
+  private readonly limiter = new RateLimiter(30, 60_000);
+
   constructor(
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
@@ -26,7 +31,10 @@ export class AuthController extends BaseController {
         const { login, password } = this.parse(LoginSchema, req.body);
         let result;
         try {
-          result = await this.auth.login(login, password, req.ip ?? 'unknown');
+          const ip = clientIp(req);
+          const wait = this.limiter.hit(ip);
+          if (wait > 0) throw new TooManyAttemptsError(wait);
+          result = await this.auth.login(login, password, ip);
         } catch (err) {
           if (err instanceof TooManyAttemptsError) res.setHeader('Retry-After', String(err.retryAfterSec));
           throw err;
@@ -45,7 +53,8 @@ export class AuthController extends BaseController {
 
     this.router.post(
       '/logout',
-      this.handle(async (_req, res) => {
+      this.handle(async (req, res) => {
+        await this.auth.logout(req.cookies?.[SESSION_COOKIE]);
         res.clearCookie(SESSION_COOKIE, { path: '/' });
       }),
     );

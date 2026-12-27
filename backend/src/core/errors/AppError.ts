@@ -52,3 +52,9 @@ export class ExternalServiceError extends AppError {
   readonly status = 502;
   readonly code = 'EXTERNAL_SERVICE_ERROR';
 }
+
+/** The request came to a host that is neither PUBLIC_URL nor SITE_ADDRESS. */
+export class MisconfiguredHostError extends AppError {
+  readonly status = 421;
+  readonly code = 'UNKNOWN_HOST';
+}

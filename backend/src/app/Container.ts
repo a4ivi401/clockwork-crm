@@ -7,6 +7,7 @@ import { AuthMiddleware } from '../modules/auth/AuthMiddleware.js';
 import { AuthService } from '../modules/auth/AuthService.js';
 import { LoginThrottle } from '../modules/auth/LoginThrottle.js';
 import { PasswordHasher } from '../modules/auth/PasswordHasher.js';
+import { SessionRepository } from '../modules/auth/SessionRepository.js';
 import { TokenService } from '../modules/auth/TokenService.js';
 import { ArtifactFileStore } from '../modules/artifacts/ArtifactFileStore.js';
 import { ArtifactController } from '../modules/artifacts/ArtifactController.js';
@@ -74,7 +75,7 @@ export class Container {
     // auth
     this.hasher = new PasswordHasher();
     const tokens = new TokenService(config.jwtSecret, config.jwtTtlHours);
-    const auth = new AuthService(this.users, this.hasher, tokens, new LoginThrottle(this.db));
+    const auth = new AuthService(this.users, this.hasher, tokens, new LoginThrottle(this.db), new SessionRepository(this.db));
     this.authMiddleware = new AuthMiddleware(auth);
 
     // services
@@ -95,7 +96,7 @@ export class Container {
       guard,
     );
 
-    const publicUrl = publicUrlResolver(config.publicUrl);
+    const publicUrl = publicUrlResolver(config.publicUrl, config.trustedHosts);
     const search = new SearchRepository(this.db);
     const apiTokens = new ApiTokenService(new ApiTokenRepository(this.db));
     const mcpFactory = new McpServerFactory({

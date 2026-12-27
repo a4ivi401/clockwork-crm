@@ -57,7 +57,7 @@ export class UserRepository {
 
   async update(
     id: string,
-    patch: Partial<Pick<UserRecord, 'name' | 'hourlyRate' | 'paymentDetails' | 'avatarPath' | 'passwordHash' | 'locale'>>,
+    patch: Partial<Pick<UserRecord, 'name' | 'hourlyRate' | 'paymentDetails' | 'avatarPath' | 'locale'>>,
   ): Promise<UserRecord | null> {
     const set = buildSet(
       {
@@ -66,7 +66,6 @@ export class UserRepository {
         paymentDetails: 'payment_details',
         locale: 'locale',
         avatarPath: 'avatar_path',
-        passwordHash: 'password_hash',
       },
       patch,
     );
@@ -76,6 +75,14 @@ export class UserRepository {
       [...set.values, id],
     );
     return row ? this.map(row) : null;
+  }
+
+  /** Sets the password and revokes the user's sessions, except `keepSessionId`. */
+  async changePassword(id: string, passwordHash: string, keepSessionId?: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [id, passwordHash]);
+      await tx.query('DELETE FROM sessions WHERE user_id = $1 AND id IS DISTINCT FROM $2::uuid', [id, keepSessionId ?? null]);
+    });
   }
 
   async delete(id: string): Promise<boolean> {

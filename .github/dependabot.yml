@@ -1,0 +1,7 @@
+# Base images are pinned by digest; Dependabot proposes the updates as pull requests.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories: ["/backend", "/caddy"]
+    schedule:
+      interval: weekly

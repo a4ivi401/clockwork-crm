@@ -20,6 +20,11 @@ export const MESSAGES = {
   'auth.invalidToken': { ru: 'Недействительный или отозванный токен', uk: 'Недійсний або відкликаний токен', en: 'Invalid or revoked token' },
   'auth.insufficientScope': { ru: 'Недостаточно прав у токена', uk: 'Недостатньо прав у токена', en: 'Token lacks required scope' },
 
+  'server.unknownHost': {
+    ru: 'Неизвестный адрес сервера. Администратору: задайте PUBLIC_URL',
+    uk: 'Невідома адреса сервера. Адміністратору: задайте PUBLIC_URL',
+    en: 'Unknown server address. Administrator: set PUBLIC_URL',
+  },
   'oauth.invalidRequest': { ru: 'Некорректный запрос на подключение. Начните подключение заново в Claude', uk: 'Некоректний запит на підключення. Почніть підключення заново в Claude', en: 'Invalid connection request. Start connecting again from Claude' },
   'validation.invalidData': { ru: 'Некорректные данные', uk: 'Некоректні дані', en: 'Invalid data' },
   'validation.emptyPatch': { ru: 'Передайте хотя бы одно поле для обновления', uk: 'Передайте щонайменше одне поле для оновлення', en: 'Provide at least one field to update' },

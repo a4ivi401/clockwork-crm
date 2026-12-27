@@ -3,7 +3,7 @@ import type { ZodType } from 'zod';
 import { UnauthorizedError, ValidationError } from '../errors/AppError.js';
 import { resolveLocale, type Locale } from '../i18n/Locale.js';
 
-export type AuthedRequest = Request & { userId?: string };
+export type AuthedRequest = Request & { userId?: string; sessionId?: string };
 
 /**
  * Base for all HTTP controllers. Subclasses register routes in `registerRoutes`

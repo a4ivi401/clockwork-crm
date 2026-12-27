@@ -26,6 +26,8 @@
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
+		# Browsers ignore it over plain HTTP; "?" keeps the value the backend sets for /api.
+		?Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
 

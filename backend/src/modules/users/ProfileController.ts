@@ -81,7 +81,8 @@ export class ProfileController extends BaseController {
         if (!(await this.hasher.verify(currentPassword, user.passwordHash))) {
           throw new UnauthorizedError('auth.wrongCurrentPassword');
         }
-        await this.users.update(user.id, { passwordHash: await this.hasher.hash(newPassword) });
+        // Every other session is signed out; the one making the change stays.
+        await this.users.changePassword(user.id, await this.hasher.hash(newPassword), req.sessionId);
       }),
     );
 

@@ -1,14 +1,15 @@
 # Local development: only Postgres in Docker; run backend/frontend with npm run dev.
+#   docker compose --env-file backend/.env -f docker-compose.dev.yml up -d
 name: clockwork-crm-dev
 services:
   db:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: clockwork
-      POSTGRES_PASSWORD: clockwork
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in backend/.env and pass --env-file backend/.env}
       POSTGRES_DB: clockwork
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata_dev:/var/lib/postgresql
 volumes:

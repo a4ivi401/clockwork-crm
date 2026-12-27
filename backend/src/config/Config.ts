@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/** Host names from Caddy's SITE_ADDRESS ("crm.example.com", "https://a.com, b.com"); ":80" names no host. */
+function siteHosts(address: string): string[] {
+  return address
+    .split(/[\s,]+/)
+    .map((a) => a.replace(/^https?:\/\//, '').replace(/[:/].*$/, '').toLowerCase())
+    .filter((h) => h && !h.includes('*'));
+}
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -9,12 +17,12 @@ const EnvSchema = z.object({
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().int().positive().max(2048).default(50),
   APP_TIMEZONE: z.string().default('Europe/Kyiv'),
-  // Needed when the proxy chain does not forward the real scheme/host (used in OAuth discovery).
+  // Public origin for OAuth discovery. In production, required unless SITE_ADDRESS names the domain.
   PUBLIC_URL: z.preprocess((v) => v || undefined, z.url().optional()),
+  SITE_ADDRESS: z.string().default(''),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
-    .default('false')
-    .transform((v) => v === 'true'),
+    .optional(), // defaults to true in production
 });
 
 /** Immutable, validated application configuration. */
@@ -30,6 +38,8 @@ export class Config {
   readonly timezone: string;
   readonly cookieSecure: boolean;
   readonly publicUrl: string | undefined;
+  /** Hosts a public URL may be derived from when PUBLIC_URL is unset; undefined = any (development only). */
+  readonly trustedHosts: readonly string[] | undefined;
 
   private constructor(env: z.infer<typeof EnvSchema>) {
     this.env = env.NODE_ENV;
@@ -40,8 +50,10 @@ export class Config {
     this.uploadDir = env.UPLOAD_DIR;
     this.maxUploadBytes = env.MAX_UPLOAD_MB * 1024 * 1024;
     this.timezone = env.APP_TIMEZONE;
-    this.cookieSecure = env.COOKIE_SECURE;
+    this.cookieSecure = env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : env.NODE_ENV === 'production';
     this.publicUrl = env.PUBLIC_URL;
+    this.trustedHosts =
+      env.NODE_ENV === 'production' ? [...siteHosts(env.SITE_ADDRESS), 'localhost', '127.0.0.1'] : undefined;
     Object.freeze(this);
   }
 

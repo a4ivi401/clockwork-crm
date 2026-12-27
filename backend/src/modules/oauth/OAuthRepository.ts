@@ -27,20 +27,37 @@ const UNUSED_CLIENT = 'NOT EXISTS (SELECT 1 FROM api_tokens t WHERE t.oauth_clie
 export class OAuthRepository {
   constructor(private readonly db: Database) {}
 
-  /** Registration is anonymous, so clients nobody ever approved are dropped after a day. */
-  async pruneClients(): Promise<number> {
-    await this.db.query(`DELETE FROM oauth_clients c WHERE c.created_at < now() - interval '1 day' AND ${UNUSED_CLIENT}`);
-    await this.db.query('DELETE FROM oauth_codes WHERE expires_at < now()');
-    const [row] = await this.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM oauth_clients c WHERE ${UNUSED_CLIENT}`);
-    return row!.n;
-  }
-
-  async createClient(name: string, redirectUris: string[]): Promise<OAuthClient> {
-    const [row] = await this.db.query<OAuthClient>(
-      'INSERT INTO oauth_clients (name, redirect_uris) VALUES ($1, $2) RETURNING id, name, redirect_uris AS "redirectUris"',
-      [name, redirectUris],
-    );
-    return row!;
+  /**
+   * Registration is anonymous, so clients nobody ever approved are dropped after a day, and their number is limited:
+   * over `perIp` returns null, over `total` the oldest make room. The advisory lock makes count-and-insert atomic.
+   */
+  async registerClient(
+    name: string,
+    redirectUris: string[],
+    ip: string,
+    limits: { perIp: number; total: number },
+  ): Promise<OAuthClient | null> {
+    return this.db.transaction(async (tx) => {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtext('oauth_clients.register'))`);
+      await tx.query(`DELETE FROM oauth_clients c WHERE c.created_at < now() - interval '1 day' AND ${UNUSED_CLIENT}`);
+      await tx.query('DELETE FROM oauth_codes WHERE expires_at < now()');
+      const { rows: counted } = await tx.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM oauth_clients c WHERE c.registered_ip = $1 AND ${UNUSED_CLIENT}`,
+        [ip],
+      );
+      if (counted[0]!.n >= limits.perIp) return null;
+      await tx.query(
+        `DELETE FROM oauth_clients WHERE id IN (
+           SELECT c.id FROM oauth_clients c WHERE ${UNUSED_CLIENT} ORDER BY c.created_at DESC OFFSET $1)`,
+        [limits.total - 1],
+      );
+      const { rows } = await tx.query<OAuthClient>(
+        `INSERT INTO oauth_clients (name, redirect_uris, registered_ip) VALUES ($1, $2, $3)
+         RETURNING id, name, redirect_uris AS "redirectUris"`,
+        [name, redirectUris, ip],
+      );
+      return rows[0]!;
+    });
   }
 
   async findClient(id: string): Promise<OAuthClient | null> {

@@ -1,6 +1,8 @@
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
+import { clientIp } from '../../core/http/clientIp.js';
 import type { PublicUrl } from '../../core/http/publicUrl.js';
+import { RateLimiter } from '../../core/http/RateLimiter.js';
 import { MCP_SCOPES } from '../mcp/McpScopes.js';
 import { OAuthError } from './OAuthError.js';
 import type { OAuthService } from './OAuthService.js';
@@ -22,6 +24,8 @@ const TokenRequest = z.discriminatedUnion('grant_type', [
 
 /** The anonymous side of OAuth: discovery documents, client registration and the token endpoint. */
 export class OAuthController {
+  private readonly registrations = new RateLimiter(20, 60_000);
+
   constructor(
     private readonly service: OAuthService,
     private readonly publicUrl: PublicUrl,
@@ -63,9 +67,11 @@ export class OAuthController {
     router.post(
       '/register',
       this.handle(async (req, res) => {
+        const ip = clientIp(req);
+        if (this.registrations.hit(ip) > 0) throw new OAuthError('temporarily_unavailable', 'Too many registrations');
         const parsed = Registration.safeParse(req.body);
         if (!parsed.success) throw new OAuthError('invalid_redirect_uri', 'redirect_uris is required');
-        const client = await this.service.register(parsed.data.client_name, parsed.data.redirect_uris);
+        const client = await this.service.register(parsed.data.client_name, parsed.data.redirect_uris, ip);
         res.status(201).json({
           client_id: client.id,
           client_name: client.name,

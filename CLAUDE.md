@@ -17,7 +17,7 @@ UI languages: Russian (source), Ukrainian, English. Report language is chosen pe
 ## Commands
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d        # dev Postgres
+docker compose --env-file backend/.env -f docker-compose.dev.yml up -d   # dev Postgres
 cd backend && npm run dev                              # API on :3000 (reads backend/.env)
 cd backend && npm run typecheck
 cd backend && npm run user:dev -- create <login> --name "Имя"   # master utility (no self-signup)
@@ -76,9 +76,13 @@ Rules that are easy to break:
 - OAuth for Claude connectors (`modules/oauth`): discovery at `/.well-known/oauth-*` (proxied by Caddy and Vite),
   anonymous registration + token endpoint under `/api/oauth`, consent page `/oauth/authorize` in the SPA (cookie auth).
   A grant is an `api_tokens` row, so revoking works the same. Redirect URIs are limited to Claude (`redirectUris.ts`).
+  OAuth/MCP URLs come from `PUBLIC_URL`; without it, production derives them only for `SITE_ADDRESS` hosts and localhost (421 otherwise).
 - UAH rate comes from the NBU API (`NbuExchangeRateProvider`) and is overridable per export.
-- Auth: bcrypt + JWT in an httpOnly cookie `cw_session`. Brute-force protection is `LoginThrottle` (table
-  `login_throttle`, survives restarts): 15 failures per login or per IP → 15-min lock, each further failure re-locks;
+- Auth: bcrypt + JWT in an httpOnly cookie `cw_session`; its `jti` is a `sessions` row, deleted on logout and (all but the
+  current one) on password change via `UserRepository.changePassword`. Brute-force protection is `LoginThrottle` (table
+  `login_throttle`, survives restarts): 15 failures per IP → 15-min lock, each further failure re-locks. The login itself
+  locks only after 300 failures across many IPs, so one client can't lock a user out. Attempts are counted before bcrypt
+  (`reserve`) and taken back on success — keep it that way, or parallel requests bypass the limit;
   responds 429 + `Retry-After` and `details.retryAfterSec` (the login form shows a countdown).
 
 ## Design

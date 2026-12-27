@@ -54,7 +54,8 @@ class UserAdminCli {
     if (!user) throw new Error(`Пользователь «${login}» не найден`);
     const password = opts.password ?? this.generatePassword();
     this.validatePassword(password);
-    await this.users.update(user.id, { passwordHash: await this.hasher.hash(password) });
+    await new Migrator(this.db).run();
+    await this.users.changePassword(user.id, await this.hasher.hash(password));
     console.log(`Пароль для ${login} обновлён`);
     if (!opts.password) console.log(`Новый пароль: ${password}`);
   }

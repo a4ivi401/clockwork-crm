@@ -19,7 +19,8 @@
   Каждый отчёт сохраняется в историю как снимок и скачивается повторно без изменений, даже если задачи потом правили.
 - **Учёт и суммы**: журнал времени с фильтрами, ставка из профиля или своя для проекта.
 - **Безопасность**: самостоятельной регистрации нет — аккаунты создаёт администратор из CLI.
-  Сессия в httpOnly-cookie, блокировка входа на 15 минут после 15 неудачных попыток.
+  Сессия в httpOnly-cookie, блокировка входа на 15 минут после 15 неудачных попыток с одного адреса.
+  Выход и смена пароля отзывают сессии на сервере.
 
 ## Стек
 
@@ -40,7 +41,8 @@ cp .env.example .env        # задайте POSTGRES_PASSWORD и JWT_SECRET (op
 docker compose up -d --build
 ```
 
-Приложение откроется на `http://localhost` (порт задаётся `HTTP_PORT`). Миграции БД применяются автоматически при старте.
+Приложение откроется на `http://localhost` (порт задаётся `HTTP_PORT`). Если вход не сохраняется (Safari или доступ по HTTP с другого
+устройства), задайте `COOKIE_SECURE=false`. Миграции БД применяются автоматически при старте.
 
 Создайте первого пользователя:
 
@@ -124,6 +126,7 @@ Caddy не обращается к Let's Encrypt и берёт IP посетит
    ```env
    COMPOSE_FILE=docker-compose.yml:docker-compose.edge.yml
    COOKIE_SECURE=true
+   PUBLIC_URL=https://crm.example.com
    ```
 
 5. `docker compose up -d --build` в Clockwork, затем перезапустите Caddy другого проекта.
@@ -182,17 +185,18 @@ docker compose exec backend node dist/cli/token.js create|list|revoke|delete <lo
 | `JWT_SECRET`        | —              | Секрет подписи сессий, не короче 32 символов (обязательно) |
 | `APP_TIMEZONE`      | `Europe/Kyiv`  | Часовой пояс, по которому записи группируются по дням в отчёте |
 | `SITE_ADDRESS`      | `:80`          | Домен для автоматического HTTPS или `:80` для HTTP     |
-| `COOKIE_SECURE`     | `false`        | `true`, если сайт работает по HTTPS                    |
+| `COOKIE_SECURE`     | `true`         | `false` — только для работы по HTTP без TLS            |
+| `PUBLIC_URL`        | —              | Публичный адрес сайта. Обязателен для MCP, если `SITE_ADDRESS` — не сам домен (edge-режим) |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Порты на хосте                                   |
 | `MAX_UPLOAD_MB`     | `50`           | Максимальный размер файла артефакта (файлы лежат в томе `uploads`). Если впереди стоит nginx, поднимите и его `client_max_body_size` |
 
 ## Разработка
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d     # PostgreSQL на :5433
+cp backend/.env.example backend/.env               # задайте POSTGRES_PASSWORD (он же в DATABASE_URL)
+docker compose --env-file backend/.env -f docker-compose.dev.yml up -d   # PostgreSQL на 127.0.0.1:5433
 
 cd backend
-cp .env.example .env
 npm install
 npm run user:dev -- create demo --name "Demo" --password demo12345
 npm run dev                                        # API на :3000

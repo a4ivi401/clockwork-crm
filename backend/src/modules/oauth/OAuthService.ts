@@ -10,7 +10,8 @@ const CODE_TTL_MS = 5 * 60_000;
 const ACCESS_TTL_S = 3600;
 /** Sliding: every refresh extends the connection. */
 const REFRESH_TTL_MS = 90 * 86_400_000;
-const MAX_UNUSED_CLIENTS = 500;
+/** Clients nobody approved yet. Over the total the oldest are dropped, so nobody can block registration for others. */
+const UNUSED_CLIENTS = { perIp: 20, total: 500 };
 
 export interface AuthorizationRequest {
   clientId: string;
@@ -36,14 +37,13 @@ const sameResource = (a: string, b: string) => a.replace(/\/$/, '') === b.replac
 export class OAuthService {
   constructor(private readonly repo: OAuthRepository) {}
 
-  async register(name: string, redirectUris: string[]): Promise<OAuthClient> {
+  async register(name: string, redirectUris: string[], ip: string): Promise<OAuthClient> {
     if (!redirectUris.every(isAllowedRedirectUri)) {
       throw new OAuthError('invalid_redirect_uri', 'Only Claude redirect URIs are accepted');
     }
-    if ((await this.repo.pruneClients()) >= MAX_UNUSED_CLIENTS) {
-      throw new OAuthError('temporarily_unavailable', 'Too many pending registrations');
-    }
-    return this.repo.createClient(name, redirectUris);
+    const client = await this.repo.registerClient(name, redirectUris, ip, UNUSED_CLIENTS);
+    if (!client) throw new OAuthError('temporarily_unavailable', 'Too many pending registrations');
+    return client;
   }
 
   /** What the consent screen shows. Rejects anything that must never be redirected to. */
